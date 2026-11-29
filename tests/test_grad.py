@@ -529,9 +529,9 @@ def test_grad_integrate(siteid, reservoir, gamma, timestep, demand, allclose):
         scalings[0] = Qstars[i, 0] / gamma
         scalings[1] = Qstars[i, 1] / gamma
         scalings[2] = - 1. / timestep
-        _, niter1, x1, fx1 = integrate.quad_integrate(alphas, scalings,
-                                                      coefs, 0., jini,
-                                                      x_start, timestep)
+        niter1, x1, fx1 = integrate.quad_integrate(alphas, scalings,
+                                                   coefs, 0., jini,
+                                                   x_start, timestep)
         fx1 *= gamma / timestep
 
         # Lin

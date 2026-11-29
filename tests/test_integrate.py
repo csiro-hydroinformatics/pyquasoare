@@ -837,10 +837,10 @@ def test_reservoir_equation_gr4j(siteid, X1, debug_mode, allclose):
         scalings[:2] = pi, ei
 
         # Integate equation
-        _, n, s_end, fx = integrate.quad_integrate(alphas, scalings,
-                                                   coefs, 0.,
-                                                   jalpha_ini,
-                                                   s_start, 1.)
+        n, s_end, fx = integrate.quad_integrate(alphas, scalings,
+                                                coefs, 0.,
+                                                jalpha_ini,
+                                                s_start, 1.)
         sims[t, 0] = s_end*X1
         sims[t, 1] = fx[0]*X1
         sims[t, 2] = -fx[1]*X1
