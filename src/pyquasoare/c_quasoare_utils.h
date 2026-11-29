@@ -62,8 +62,34 @@
 /* Define maximum number of fluxes */
 #define QUASOARE_NFLUXES_MAX 20
 
-double c_get_inf();
-double c_get_nan();
+static inline double c_get_nan(void) {
+    return NAN;
+}
+
+static inline double c_get_inf(void) {
+    return INFINITY;
+}
+
+static inline int notnan(double x){
+    return 1 - isnan(x);
+}
+
+static inline int notnull(double x){
+    return x < 0 || x > 0 ? 1 : 0;
+}
+
+static inline int isnull(double x){
+    return 1 - notnull(x);
+}
+
+static inline int isequal(double x, double y, double atol, double rtol){
+    return fabs(x - y) < atol + rtol * fabs(x) ? 1 : 0;
+}
+
+static inline int notequal(double x, double y, double atol, double rtol){
+    return 1 - isequal(x, y, atol, rtol);
+}
+
 int c_get_nfluxes_max();
 double c_compiler_accuracy_kahan();
 int c_double_compare(const void *a,const void *b);

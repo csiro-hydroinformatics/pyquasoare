@@ -12,42 +12,9 @@ int c_double_compare(const void *a,const void *b) {
         return 0;
 }
 
-double c_get_nan() {
-    /* Defines two zero variables to make sure zero/zero != 1 (gcc compile) */
-    static double zero1 = 0.;
-    static double zero2 = 0.;
-    return zero1 / zero2;
-}
-
-double c_get_inf() {
-    static double zero = 0.;
-    double inf = 1. / zero;
-    return inf;
-}
-
 double c_compiler_accuracy_kahan(){
     long double t = 3.0;
     return 1.0 - (4.0 / t - 1.0) * t;
-}
-
-int notnan(double x){
-    return 1 - isnan(x);
-}
-
-int notnull(double x){
-    return x < 0 || x > 0 ? 1 : 0;
-}
-
-int isnull(double x){
-    return 1 - notnull(x);
-}
-
-int isequal(double x, double y, double atol, double rtol){
-    return fabs(x - y) < atol + rtol * fabs(x) ? 1 : 0;
-}
-
-int notequal(double x, double y, double atol, double rtol){
-    return 1 - isequal(x, y, atol, rtol);
 }
 
 /* Code copied from
@@ -62,7 +29,7 @@ int notequal(double x, double y, double atol, double rtol){
  */
 double diff_of_products(double a, double b, double c, double d)
 {
-    double w = d*c;
+    double w = d * c;
     double e = fma(-d, c, w);
     double f = fma(a, b, -w);
     return f + e;
