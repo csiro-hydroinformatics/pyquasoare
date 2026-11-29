@@ -127,7 +127,7 @@ unsigned int c_grad_aggregate_fluxes_parallel(unsigned int nmodels,
                                               unsigned int nreservoirs,
                                               unsigned int nsubsteps,
                                               double * fluxes, double * fluxes_agg) {
-    unsigned int ierr, model;
+    unsigned int ierr = 0, model;
     unsigned int nfxo = QUASOARE_GRAD_NFLUXES_OUTPUTS;
     unsigned int ntimesteps_agg = ntimesteps / nsubsteps;
     unsigned long idx_fx, idx_fx_agg;
@@ -149,7 +149,7 @@ unsigned int c_grad_aggregate_dfluxes_parallel(unsigned int nmodels,
                                                unsigned int nreservoirs,
                                                unsigned int nsubsteps,
                                                double * dfluxes, double * dfluxes_agg) {
-    unsigned int ierr, model;
+    unsigned int ierr = 0, model;
     unsigned int nfxo = QUASOARE_GRAD_NFLUXES_OUTPUTS;
     unsigned int ntimesteps_agg = ntimesteps / nsubsteps;
     unsigned long idx_dfx, idx_dfx_agg;
@@ -1011,7 +1011,7 @@ unsigned int c_grad_model(int nalphas, unsigned int nreservoirs, unsigned int nv
                     dx[idx_dx + dvar] = c_get_nan();
 
                     for(out = 0; out < nfxo; out ++)
-                        dfluxes[idx_df + res * nfxo + out] = c_get_nan();
+                        dfluxes[idx_df + nfxo * (res + nreservoirs * dvar) + out] = c_get_nan();
                 }
 
                 if(errors == 1)
@@ -1055,7 +1055,7 @@ unsigned int c_grad_model_parallel(int nalphas,
                           double *dx,
                           double *fluxes,
                           double *dfluxes) {
-    unsigned int ierr;
+    unsigned int ierr = 0;
     unsigned int model;
     unsigned long idx_reservoir;
     unsigned long idx_Qstars;
@@ -1094,4 +1094,6 @@ unsigned int c_grad_model_parallel(int nalphas,
         if(ierr > 0 && errors == 1)
             return ierr;
     }
+
+    return ierr;
 }
