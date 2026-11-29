@@ -536,10 +536,10 @@ def test_integrate_doc():
     timestep = 1.
     jalpha_ini = np.zeros(1, dtype=np.int32)
     for i in range(P):
-        ja, n, s_end, fluxes = integrate.quad_integrate(alphas, scalings[i],
-                                                        coefs, t_start,
-                                                        jalpha_ini,
-                                                        s_start, timestep)
+        n, s_end, fluxes = integrate.quad_integrate(alphas, scalings[i],
+                                                    coefs, t_start,
+                                                    jalpha_ini,
+                                                    s_start, timestep)
         s_start = s_end
         assert np.all(~np.isnan(fluxes))
 
@@ -593,10 +593,10 @@ def test_reservoir_equation_extrapolation(allclose, ntry, reservoir_function,
             t_start = t1[i]
             timestep = t1[i+1]-t_start
             # integrate - C code
-            _, _, s_end, fluxes = integrate.quad_integrate(alphas, scalings,
-                                                           coefs, t_start,
-                                                           jalpha_ini,
-                                                           s_start, timestep)
+            _, s_end, fluxes = integrate.quad_integrate(alphas, scalings,
+                                                        coefs, t_start,
+                                                        jalpha_ini,
+                                                        s_start, timestep)
             # integrate - python code
             jalpha_slow, _, s_end_slow, fluxes_slow = slow.quad_integrate(jalpha_slow,
                                                                           alphas, scalings,

@@ -273,6 +273,8 @@ def quad_integrate(alphas, flux_scalings, coefs_noscaling,
         interpolation band. This is a 3D array of size [P x M-1 x 3].
     t0 : float
         Start time.
+    jalpha_ini : np.ndarray
+        Start time.
     s0 : float
         Initial condition
     timestep : float
@@ -299,11 +301,12 @@ def quad_integrate(alphas, flux_scalings, coefs_noscaling,
     >>> fun = lambda x: 1-x**6/2
     >>> alphas = np.array([0.6, 0.8, 1.2])
     >>> coefs = approx.quad_coefficient_matrix([fun], alphas, approx_opt=1)
+    >>> jalpha_ini = np.ones(1, dtype=np.int32)
     >>> sc = np.ones(1)
     >>> t0 = 0
     >>> s0 = 0.8
     >>> timestep = 1.
-    >>> niter, s1, fx = quad_integrate(alphas, sc, coefs, t0, s0, timestep)
+    >>> niter, s1, fx = quad_integrate(alphas, sc, coefs, t0, jalpha_ini, s0, timestep)
     >>> niter
     np.int32(1)
     >>> s1
@@ -332,4 +335,4 @@ def quad_integrate(alphas, flux_scalings, coefs_noscaling,
         raise ValueError("c_pyquasoare.quad_integrate"
                          + f" returns {ierr} ({mess}).")
 
-    return jalpha_ini[0], niter[0], s1[0], fluxes
+    return niter[0], s1[0], fluxes
