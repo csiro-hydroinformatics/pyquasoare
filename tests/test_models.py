@@ -57,6 +57,7 @@ def test_quad_model_errors(allclose):
     s0 = 1./2
     niter, s1, fx = models.quad_model(alphas, scalings, coefs,
                                       s0, 1.)
+
     ierr = niter<0
     assert np.any(ierr)
     assert np.all(np.isnan(fx[ierr]))

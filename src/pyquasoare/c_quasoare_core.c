@@ -607,7 +607,8 @@ int c_quad_integrate(int nalphas, int nfluxes,
 * - fluxes [nval, nfluxes] : flux computed
 * - errors : 0=ignore, 1=raise, 2=warn
 **/
-int c_quad_model(int nalphas, int nfluxes, int nval, int errors, double timestep,
+int c_quad_model(int nalphas, int nfluxes, int nval,
+                 int errors, double timestep,
                  double * alphas, double * scalings,
                  double * perturb,
                  double * coefs_noscaling,
@@ -616,11 +617,12 @@ int c_quad_model(int nalphas, int nfluxes, int nval, int errors, double timestep
                  double smax,
                  int * niter,
                  double * s1, double * fluxes) {
+
     int ierr, t, j;
     double store = s0;
     double t0 = 0.;
 
-    int *jalpha_ini;
+    int jalpha_ini[1];
     *jalpha_ini = (int)(nalphas * (s0 - alphas[0]) / (alphas[nalphas - 1] - alphas[0]));
 
     for(t=0; t<nval; t++) {
