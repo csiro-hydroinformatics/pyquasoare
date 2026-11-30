@@ -679,7 +679,7 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
     dfuns = [dinp, dfun]
 
     # Optimize approx
-    nalphas = 11
+    nalphas = 51
     alphas = np.linspace(alpha0, alpha1, nalphas)
     approx_opt = 2 if fname in ["logistic", "sin", "runge", "genlogistic"] else 1
     coefs = approx.quad_coefficient_matrix(funs, alphas, approx_opt)
@@ -769,21 +769,22 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
 
     err_thresh = {
         "x2": 1e-12,
-        "x4": 1e-3,
-        "x6": 1e-3,
-        "x8": 5e-3,
-        "tanh": 5e-3,
-        "exp": 5e-5,
-        "sin": 5e-3,
-        "runge": 1e-3,
-        "stiff": 5e-7,
-        "ratio": 5e-4,
+        "x4": 5e-6,
+        "x6": 5e-6,
+        "x8": 5e-6,
+        "tanh": 1e-4,
+        "exp": 1e-7,
+        "sin": 1e-5,
+        "runge": 1e-6,
+        "stiff": 1e-6,
+        "ratio": 1e-6,
         "logistic": 1e-12,
-        "genlogistic": 5e-3
+        "genlogistic": 1e-5
     }
     assert errmax_app_max < err_thresh[fname]
     #assert time_app<time_num*3.
 
+    logger.info("")
     logger.info(f"[{fname}] approx vs analytical: errmax={errmax_app_max:3.2e}"\
                     +f" / time={time_app:3.3e}ms / niter={niter_app}")
 
@@ -798,7 +799,7 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
 @pytest.mark.parametrize("siteid", data_reader.SITEIDS)
 @pytest.mark.parametrize("X1", [50, 200, 1000])
 def test_reservoir_equation_gr4j(siteid, X1, debug_mode, allclose):
-    nalphas = 20
+    nalphas = 50
     alphas = np.linspace(0., 1.2, nalphas)
     start, end = "2017-01", "2022-12-31"
     nsubdiv = 10000
