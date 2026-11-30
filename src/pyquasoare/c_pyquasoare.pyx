@@ -475,7 +475,7 @@ def quad_model(int errors, np.ndarray[double, ndim=1, mode='c'] alphas not None,
         raise ValueError("fluxes.shape[0] != nval")
 
     if fluxes.shape[1] != nfluxes:
-        raise ValueError("fluxes.shape[0] != nval")
+        raise ValueError("fluxes.shape[1] != nfluxes")
 
     # Run C code
     return c_quad_model(nalphas, nfluxes, nval, errors, timestep,
