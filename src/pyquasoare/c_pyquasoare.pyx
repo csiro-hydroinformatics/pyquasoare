@@ -14,8 +14,6 @@ cdef extern from 'c_quasoare_utils.h':
     cdef double QUASOARE_PI
     cdef int QUASOARE_NFLUXES_MAX
 
-    double c_get_inf()
-    double c_get_nan()
     double c_compiler_accuracy_kahan()
 
     int c_quad_constants(double a, double b, double c, double values[3])
@@ -105,14 +103,6 @@ C_QUASOARE_FLUX_TERM_RTOL2 = QUASOARE_FLUX_TERM_RTOL2
 C_QUASOARE_DELTA_ATOL = QUASOARE_DELTA_ATOL
 C_QUASOARE_PI = QUASOARE_PI
 C_QUASOARE_NFLUXES_MAX = QUASOARE_NFLUXES_MAX
-
-
-def get_nan():
-    return c_get_nan()
-
-
-def get_inf():
-    return c_get_inf()
 
 
 def compiler_accuracy_kahan():

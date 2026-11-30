@@ -21,7 +21,7 @@ double c_lin_expmxy(double x, double y) {
 }
 
 double c_grad_forward(double M, double S, double t0, double x0, double t){
-    double x = c_get_nan();
+    double x = NAN;
     double tau = t - t0;
     double exparg = 0.;
 
@@ -310,8 +310,8 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
         extrapolating = extrapolating_low + extrapolating_high > 0 ? 1 : 0;
 
         /* Get band limits */
-        alpha0 = extrapolating_low ? -1 * c_get_inf() : alphas[jalpha];
-        alpha1 = extrapolating_high ? c_get_inf() : alphas[jalpha + 1];
+        alpha0 = extrapolating_low ? -1 * INFINITY : alphas[jalpha];
+        alpha1 = extrapolating_high ? INFINITY : alphas[jalpha + 1];
 
         /* Sum coefficients accross fluxes */
         M = 0.; S = 0.;
@@ -720,10 +720,10 @@ unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
             niter[t] = -1;
 
             for(i = 0; i < nfxo; i++)
-                fluxes[idx_f + i] = c_get_nan();
+                fluxes[idx_f + i] = NAN;
 
             for(dvar = 0; dvar < nvariables; dvar++)
-                dx[idx_dx + dvar] = c_get_nan();
+                dx[idx_dx + dvar] = NAN;
 
             if(errors == 1)
                 return ierr;
@@ -1005,13 +1005,13 @@ unsigned int c_grad_model(int nalphas, unsigned int nreservoirs, unsigned int nv
             /* error management */
             if(ierr > 0) {
                 for(out = 0; out < nfxo; out++)
-                    fluxes[idx_f + out] = c_get_nan();
+                    fluxes[idx_f + out] = NAN;
 
                 for(dvar = 0; dvar < nvariables; dvar++) {
-                    dx[idx_dx + dvar] = c_get_nan();
+                    dx[idx_dx + dvar] = NAN;
 
                     for(out = 0; out < nfxo; out ++)
-                        dfluxes[idx_df + nfxo * (res + nreservoirs * dvar) + out] = c_get_nan();
+                        dfluxes[idx_df + nfxo * (res + nreservoirs * dvar) + out] = NAN;
                 }
 
                 if(errors == 1)

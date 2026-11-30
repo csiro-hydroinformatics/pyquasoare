@@ -55,7 +55,7 @@ double c_eta_fun(double x, double Delta){
         else if (fabs(x) > 1.)
             return -atanh(1. / x);
         else
-            return x<0 ? c_get_inf() : -1. * c_get_inf();
+            return x<0 ? INFINITY : -1. * INFINITY;
 }
 
 double c_omega_fun(double x, double Delta){
