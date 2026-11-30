@@ -67,27 +67,27 @@ double c_omega_fun(double x, double Delta){
 
 
 int c_find_alpha(int jalpha, int nalphas, double * alphas, double s0){
-    int i, m;
-    double al, au;
+    int i, direction;
+    double alow, aup;
 
     if(s0 < alphas[0])
         return -1;
 
-    if(s0 > alphas[nalphas-1])
+    if(s0 >= alphas[nalphas-1])
         return nalphas - 1;
 
     i = jalpha < 0 ? 0 : jalpha > nalphas - 2 ? nalphas - 2 : jalpha;
-    al = alphas[i];
-    au = alphas[i + 1];
+    alow = alphas[i];
+    aup = alphas[i + 1];
 
-    if(s0 >= al && s0 <= au)
+    if(s0 >= alow && s0 < aup)
         return i;
 
-    m = s0 > al ? 1 : -1;
-    while (s0 < al || s0 > au) {
-        i += m;
-        al = alphas[i];
-        au = alphas[i + 1];
+    direction = s0 > alow ? 1 : -1;
+    while (s0 < alow || s0 >= aup) {
+        i += direction;
+        alow = alphas[i];
+        aup = alphas[i + 1];
     }
 
     return i;
@@ -95,8 +95,8 @@ int c_find_alpha(int jalpha, int nalphas, double * alphas, double s0){
 
 
 int c_get_error_message(int err_code, char message[100]){
-    int ierr=0;
-    int len=100;
+    int ierr = 0;
+    int len = 100;
 
     if(err_code == QUASOARE_NFLUXES_TOO_LARGE)
         strncpy(message, "Number of fluxes too large", len);

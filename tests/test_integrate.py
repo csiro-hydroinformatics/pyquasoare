@@ -26,31 +26,32 @@ source_file = Path(__file__).resolve()
 FTEST = source_file.parent
 
 
-def test_find_alpha(allclose):
-    alphas = np.linspace(0, 1, 4)
+@pytest.mark.parametrize("nalphas", [5, 10, 50, 500])
+def test_find_alpha(nalphas, allclose):
+    jalpha = 0
+    alphas = np.linspace(0, 1, nalphas)
+
+    da1 = alphas[:2].mean()
+    da2 = da1 * 1e-10
+
+    finda = integrate.__find_alpha
     for ia, a in enumerate(alphas):
-        ialpha = integrate.__find_alpha(alphas, a)
-        assert ialpha == min(ia, 2)
+        # Exactly at alpha node
+        ialpha = finda(jalpha, alphas, a)
+        assert ialpha == ia
 
-    u0 = -1.
-    ialpha = integrate.__find_alpha(alphas, u0)
+        # Slightly above
+        for aa in [a + da1, a + da2]:
+            ialpha = finda(jalpha, alphas, aa)
+            assert ialpha == ia
+
+        # Slightly below
+        for aa in [a - da1, a - da2]:
+            ialpha = finda(jalpha, alphas, aa)
+            assert ialpha == ia - 1
+
+    ialpha = finda(jalpha, alphas, -1)
     assert ialpha == -1
-
-    u0 = 1.1
-    ialpha = integrate.__find_alpha(alphas, u0)
-    assert ialpha == 3
-
-    u0 = 0.2
-    ialpha = integrate.__find_alpha(alphas, u0)
-    assert ialpha == 0
-
-    u0 = 0.4
-    ialpha = integrate.__find_alpha(alphas, u0)
-    assert ialpha == 1
-
-    u0 = 0.7
-    ialpha = integrate.__find_alpha(alphas, u0)
-    assert ialpha == 2
 
 
 def test_eta_fun(allclose):
