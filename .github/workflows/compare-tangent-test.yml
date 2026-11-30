@@ -4,8 +4,9 @@ on: workflow_dispatch
 
 env:
   BASELINE: 8aef0a37a195bf462afd28437d5e25f85c613784
-  ALTERNATIVE: a240024a1ef545bc53e914033cee1d36dbaf430d
+  ALTERNATIVE: ${{ github.sha }}  # HEAD of the branch running the workflow
   TEST: tests/test_grad.py::test_grad_model_tangent
+  RUNS: 10
 
 jobs:
   compare:
@@ -37,23 +38,34 @@ jobs:
       - name: Time the test
         shell: bash
         run: |
-          for dir in baseline alternative; do
-            start=$(date +%s.%N)
-            (cd $dir && uv run --no-sync pytest "$TEST")
-            end=$(date +%s.%N)
-            echo "$end - $start" | bc > $dir.time
+          for i in $(seq 1 "$RUNS"); do
+            # Alternate which version goes first to reduce ordering bias
+            if (( i % 2 )); then order="baseline alternative"; else order="alternative baseline"; fi
+            for dir in $order; do
+              echo "::group::$dir - run $i"
+              start=$(date +%s.%N)
+              (cd $dir && uv run --no-sync pytest "$TEST")
+              end=$(date +%s.%N)
+              echo "$end - $start" | bc >> $dir.time
+              echo "::endgroup::"
+            done
           done
 
-          base=$(cat baseline.time)
-          alt=$(cat alternative.time)
+          # Print: median min max
+          stats() {
+            sort -n "$1" | awk '{ t[NR] = $1 }
+              END { printf "%.2f %.2f %.2f", (t[int((NR+1)/2)] + t[int(NR/2)+1]) / 2, t[1], t[NR] }'
+          }
+          read -r base base_min base_max <<< "$(stats baseline.time)"
+          read -r alt alt_min alt_max <<< "$(stats alternative.time)"
           change=$(awk -v b="$base" -v a="$alt" 'BEGIN { printf "%+.1f", 100 * (a - b) / b }')
 
           {
-            echo "## Runtime of $TEST"
-            echo "| Version | Commit | Time (s) |"
-            echo "|---|---|---|"
-            printf '| Baseline | %s | %.2f |\n' "${BASELINE:0:7}" "$base"
-            printf '| Alternative | %s | %.2f |\n' "${ALTERNATIVE:0:7}" "$alt"
+            echo "## Runtime of $TEST ($RUNS runs each)"
+            echo "| Version | Commit | Median (s) | Min (s) | Max (s) |"
+            echo "|---|---|---|---|---|"
+            echo "| Baseline | ${BASELINE:0:7} | $base | $base_min | $base_max |"
+            echo "| Alternative | ${ALTERNATIVE:0:7} | $alt | $alt_min | $alt_max |"
             echo
-            echo "Change: **${change}%** (negative means the alternative is faster)"
+            echo "Change in median: **${change}%** (negative means the alternative is faster)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
