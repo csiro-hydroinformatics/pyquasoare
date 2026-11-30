@@ -57,6 +57,7 @@ def test_quad_model_errors(allclose):
     s0 = 1./2
     niter, s1, fx = models.quad_model(alphas, scalings, coefs,
                                       s0, 1.)
+
     ierr = niter<0
     assert np.any(ierr)
     assert np.all(np.isnan(fx[ierr]))
@@ -316,3 +317,66 @@ def test_in_place_computing(allclose):
 
     # Check that simulations are different
     assert (sims.std(axis=1) > 10).sum() > 100
+
+
+@pytest.mark.parametrize("Smax", [10, 100, 1000])
+@pytest.mark.parametrize("alpha", [0.1, 0.5, 0.9])
+@pytest.mark.parametrize("Kb", [0.1, 1., 10.])
+def test_vicmod(Smax, alpha, Kb, allclose):
+    # VICMOD model as per
+    # Kavetski, D., G. Kuczera, and S. W. Franks (2006),
+    # Bayesian analysis of input uncertainty in hydrological
+    # modeling: 2. Application, Water Resour. Res., 42,
+    # W03408, doi:10.1029/2005WR004376.
+
+    # VICMOD parameters
+    #alpha = 0.2 -> parameterized
+    beta = 0.5
+    gamma = 2.
+    # Kb = 5. -> parameterized
+
+    # VICMOD fluxes
+    alphas = np.array([-0.01, 0, 0.03, 0.12, 0.25, 0.41,
+                       0.59, 0.75, 0.88, 0.97, 1., 1.01])
+
+    cl = lambda x: np.clip(x, 0, 1)
+    fluxes = [
+        lambda x: np.ones_like(x),
+        lambda x: -1 + (1 - cl(x))**alpha,
+        lambda x: -cl(x)**beta,
+        lambda x: -1 + (1 - cl(x))**gamma
+        ]
+    coefs = approx.quad_coefficient_matrix(fluxes, alphas)
+
+    # Flux and flux scalings
+    nval = 10000
+    w = np.random.uniform(0, 1, size=nval)
+    Pzero = 0.1
+    P =  -np.log(w) * 5
+    P[w < Pzero] = 0.
+    E =  np.sin(np.arange(nval) / 365 * 3.14159) * 1.5 + 3
+
+    scalings = np.ones((nval, 4))
+    scalings[:, 0] = P / Smax
+    scalings[:, 1] = P / Smax
+    scalings[:, 2] = Kb / Smax
+    scalings[:, 3] = E / Smax
+
+    # Initialise outputs
+    niter = np.zeros(nval, dtype=np.int32)
+    timestep = 1.
+    s0 = 0.5
+    s1 = np.zeros(nval)
+    fx = np.zeros((nval, 4))
+    models.quad_model(alphas, scalings, coefs,
+                      s0, timestep,
+                      niter=niter, fluxes=fx, s1=s1)
+
+    time = pd.date_range("1990-01-01", freq="D", periods=nval)
+    df = pd.DataFrame({"P": P, "E": E, "S": s1 * Smax,
+                       "Peff": -fx[:, 1] * Smax,
+                       "BFlow": -fx[:, 2] * Smax,
+                       "AET": -fx[:, 3] * Smax},
+                      index=time)
+    assert (df >= 0).all().all()
+    assert (df.S < Smax).all()

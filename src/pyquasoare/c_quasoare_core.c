@@ -19,11 +19,11 @@ double c_quad_logpxy(double x, double y) {
 }
 
 double c_quad_fun(double a, double b, double c, double s){
-    return notnan(s) ? (a * s + b) * s + c : c_get_nan();
+    return notnan(s) ? (a * s + b) * s + c : NAN;
 }
 
 double c_quad_grad(double a, double b, double c, double s){
-    return notnan(s) ? 2. * a * s + b : c_get_nan();
+    return notnan(s) ? 2. * a * s + b : NAN;
 }
 
 int c_quad_coefficients_tangent(double a, double b, double c, double sref, double coefs[3]) {
@@ -57,9 +57,9 @@ int c_quad_coefficients(int approx_opt, double a0, double a1,
      double a = 0, b = 0, c = 0;
 
      if(a1<=a0){
-        coefs[0] = c_get_nan();
-        coefs[1] = c_get_nan();
-        coefs[2] = c_get_nan();
+        coefs[0] = NAN;
+        coefs[1] = NAN;
+        coefs[2] = NAN;
         return QUASOARE_NONINCREASING_NODES;
      }
 
@@ -99,12 +99,12 @@ int c_quad_coefficients_smooth(double beta0, double beta1,
                                double df0, double df1,
                                double coefs1[3], double coefs2[3]) {
     if(beta1 <= beta0) {
-        coefs1[0] = c_get_nan();
-        coefs1[1] = c_get_nan();
-        coefs1[2] = c_get_nan();
-        coefs2[0] = c_get_nan();
-        coefs2[1] = c_get_nan();
-        coefs2[2] = c_get_nan();
+        coefs1[0] = NAN;
+        coefs1[1] = NAN;
+        coefs1[2] = NAN;
+        coefs2[0] = NAN;
+        coefs2[1] = NAN;
+        coefs2[2] = NAN;
         return QUASOARE_NONINCREASING_NODES;
     }
     /* Compute two sets of coefficients that performs
@@ -167,19 +167,19 @@ double c_quad_delta_t_max(double a, double b, double c,
     double tmp;
 
     if(isnull(a)){
-        delta_tmax = c_get_inf();
+        delta_tmax = INFINITY;
     }
     else{
         tmp = a * (s0 - sbar);
 
         if(isnull(Delta))
-            delta_tmax = tmp <= 0 ? c_get_inf() : 1. / tmp;
+            delta_tmax = tmp <= 0 ? INFINITY : 1. / tmp;
 
         else if (Delta<0)
             delta_tmax = (QUASOARE_PI / 2 - c_eta_fun(tmp / qD, Delta)) / qD;
 
         else if (Delta>0)
-            delta_tmax = tmp < qD ? c_get_inf() : -c_eta_fun(tmp / qD, Delta) / qD;
+            delta_tmax = tmp < qD ? INFINITY : -c_eta_fun(tmp / qD, Delta) / qD;
     }
     return delta_tmax;
 }
@@ -188,7 +188,7 @@ double c_quad_delta_t_max(double a, double b, double c,
 /* Solution of dS/dt = f*(s) */
 double c_quad_forward(double a, double b, double c, double Delta, double qD,
                             double sbar, double t0, double s0, double t){
-    double s1 = c_get_nan();
+    double s1 = NAN;
     double omega = 0.;
     double exparg = 0;
     double tau = t - t0;
@@ -273,8 +273,8 @@ int c_quad_fluxes_increment(int nfluxes,
     double c_b_ratio;
     double expmb = 0., expm2b = 0.;
     double omega, signD, part1, part2;
-    double integS = c_get_nan();
-    double integS2 = c_get_nan();
+    double integS = NAN;
+    double integS2 = NAN;
 
     /* check integration time */
     if(t1 < t0)
@@ -372,6 +372,7 @@ int c_quad_integrate(int nalphas, int nfluxes,
                             double * alphas, double * scalings,
                             double * coefs_noscaling,
                             double t0,
+                            int *jalpha_ini,
                             double s0,
                             double timestep,
                             int *niter, double * s1, double * fluxes) {
@@ -397,7 +398,7 @@ int c_quad_integrate(int nalphas, int nfluxes,
     int niter_max = nalphas < 5 ? 10 : 2*nalphas;
 
     /* Initial band */
-    int jalpha = c_find_alpha(nalphas, alphas, s0);
+    int jalpha = c_find_alpha(*jalpha_ini, nalphas, alphas, s0);
 
     /* Inialise variables */
     int extrapolating = 0;
@@ -429,8 +430,8 @@ int c_quad_integrate(int nalphas, int nfluxes,
         extrapolating = extrapolating_low + extrapolating_high > 0 ? 1 : 0;
 
         /* Get band limits */
-        alpha0 = extrapolating_low ? -1 * c_get_inf() : alphas[jalpha];
-        alpha1 = extrapolating_high ? c_get_inf() : alphas[jalpha+1];
+        alpha0 = extrapolating_low ? -1 * INFINITY : alphas[jalpha];
+        alpha1 = extrapolating_high ? INFINITY : alphas[jalpha+1];
 
         /* Sum coefficients accross fluxes */
         Aj=0.; Bj=0.; Cj=0.;
@@ -589,6 +590,7 @@ int c_quad_integrate(int nalphas, int nfluxes,
     /* Store results */
     *s1 = s_end;
     *niter = nit;
+    *jalpha_ini = jalpha;
 
     /* Convergence problem */
     if(notequal(t_final, t_end, QUASOARE_ATOL, QUASOARE_RTOL) && fabs(funval)>QUASOARE_EPS)
@@ -605,7 +607,8 @@ int c_quad_integrate(int nalphas, int nfluxes,
 * - fluxes [nval, nfluxes] : flux computed
 * - errors : 0=ignore, 1=raise, 2=warn
 **/
-int c_quad_model(int nalphas, int nfluxes, int nval, int errors, double timestep,
+int c_quad_model(int nalphas, int nfluxes, int nval,
+                 int errors, double timestep,
                  double * alphas, double * scalings,
                  double * perturb,
                  double * coefs_noscaling,
@@ -614,9 +617,13 @@ int c_quad_model(int nalphas, int nfluxes, int nval, int errors, double timestep
                  double smax,
                  int * niter,
                  double * s1, double * fluxes) {
+
     int ierr, t, j;
     double store = s0;
     double t0 = 0.;
+
+    int jalpha_ini[1];
+    *jalpha_ini = (int)(nalphas * (s0 - alphas[0]) / (alphas[nalphas - 1] - alphas[0]));
 
     for(t=0; t<nval; t++) {
         store += perturb[t];
@@ -625,7 +632,7 @@ int c_quad_model(int nalphas, int nfluxes, int nval, int errors, double timestep
         ierr = c_quad_integrate(nalphas, nfluxes, alphas,
                                 &(scalings[nfluxes * t]),
                                 coefs_noscaling,
-                                t0, store, timestep,
+                                t0, jalpha_ini, store, timestep,
                                 &(niter[t]),
                                 &(s1[t]),
                                 &(fluxes[nfluxes * t]));
@@ -641,7 +648,7 @@ int c_quad_model(int nalphas, int nfluxes, int nval, int errors, double timestep
                 s1[t] = store;
 
                 for(j = 0; j < nfluxes; j++)
-                    fluxes[nfluxes*t+j] = c_get_nan();
+                    fluxes[nfluxes*t+j] = NAN;
             }
         }
 

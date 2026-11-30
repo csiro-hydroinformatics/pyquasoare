@@ -8,11 +8,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyquasoare"
-version = "2.1.1"
+version = "2.1"
 authors = [{name = "Julien Lerat, CSIRO Environment", email="julien.lerat@csiro.au"}]
 description = "Solve the approximate reservoir equation using the QuaSoARe method"
 readme = "README.md"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["differential equation", "reservoir", "dynamic system", "store", "routing", "rainfall-runoff", "hydrology"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

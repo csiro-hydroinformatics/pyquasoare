@@ -12,42 +12,9 @@ int c_double_compare(const void *a,const void *b) {
         return 0;
 }
 
-double c_get_nan() {
-    /* Defines two zero variables to make sure zero/zero != 1 (gcc compile) */
-    static double zero1 = 0.;
-    static double zero2 = 0.;
-    return zero1 / zero2;
-}
-
-double c_get_inf() {
-    static double zero = 0.;
-    double inf = 1. / zero;
-    return inf;
-}
-
 double c_compiler_accuracy_kahan(){
     long double t = 3.0;
     return 1.0 - (4.0 / t - 1.0) * t;
-}
-
-int notnan(double x){
-    return 1 - isnan(x);
-}
-
-int notnull(double x){
-    return x < 0 || x > 0 ? 1 : 0;
-}
-
-int isnull(double x){
-    return 1 - notnull(x);
-}
-
-int isequal(double x, double y, double atol, double rtol){
-    return fabs(x - y) < atol + rtol * fabs(x) ? 1 : 0;
-}
-
-int notequal(double x, double y, double atol, double rtol){
-    return 1 - isequal(x, y, atol, rtol);
 }
 
 /* Code copied from
@@ -62,7 +29,7 @@ int notequal(double x, double y, double atol, double rtol){
  */
 double diff_of_products(double a, double b, double c, double d)
 {
-    double w = d*c;
+    double w = d * c;
     double e = fma(-d, c, w);
     double f = fma(a, b, -w);
     return f + e;
@@ -88,7 +55,7 @@ double c_eta_fun(double x, double Delta){
         else if (fabs(x) > 1.)
             return -atanh(1. / x);
         else
-            return x<0 ? c_get_inf() : -1. * c_get_inf();
+            return x<0 ? INFINITY : -1. * INFINITY;
 }
 
 double c_omega_fun(double x, double Delta){
@@ -99,26 +66,37 @@ double c_omega_fun(double x, double Delta){
 }
 
 
+int c_find_alpha(int jalpha, int nalphas, double * alphas, double s0){
+    int i, direction;
+    double alow, aup;
 
-int c_find_alpha(int nalphas, double * alphas, double s0){
-    int i=0;
-
-    if(s0<alphas[0])
+    if(s0 < alphas[0])
         return -1;
 
-    if(s0>alphas[nalphas-1])
-        return nalphas-1;
+    if(s0 >= alphas[nalphas-1])
+        return nalphas - 1;
 
-    while(s0>=alphas[i] && i<=nalphas-2){
-        i++;
+    i = jalpha < 0 ? 0 : jalpha > nalphas - 2 ? nalphas - 2 : jalpha;
+    alow = alphas[i];
+    aup = alphas[i + 1];
+
+    if(s0 >= alow && s0 < aup)
+        return i;
+
+    direction = s0 > alow ? 1 : -1;
+    while (s0 < alow || s0 >= aup) {
+        i += direction;
+        alow = alphas[i];
+        aup = alphas[i + 1];
     }
-    return i>0 ? i-1 : 0;
+
+    return i;
 }
 
 
 int c_get_error_message(int err_code, char message[100]){
-    int ierr=0;
-    int len=100;
+    int ierr = 0;
+    int len = 100;
 
     if(err_code == QUASOARE_NFLUXES_TOO_LARGE)
         strncpy(message, "Number of fluxes too large", len);

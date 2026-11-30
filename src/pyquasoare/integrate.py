@@ -9,12 +9,12 @@ else:
                       + " Please compile C code.")
 
 
-def __find_alpha(alphas, u0):
+def __find_alpha(jalpha, alphas, u0):
     """ -- Function defined for test purposes --
     Finds location of u0 within interpolation bands defined by
     the interpolation nodes alphas.
     """
-    return c_pyquasoare.find_alpha(alphas, u0)
+    return c_pyquasoare.find_alpha(jalpha, alphas, u0)
 
 
 def __eta_fun(x, Delta):
@@ -246,7 +246,7 @@ def quad_fluxes_increment(aj_vector, bj_vector, cj_vector,
 
 
 def quad_integrate(alphas, flux_scalings, coefs_noscaling,
-                   t0, s0, timestep):
+                   t0, jalpha_ini, s0, timestep):
     """ Integrate the approximate reservoir equation with initial time t0
     and initial condition s(t0)=s0 over a single timestep.
 
@@ -272,6 +272,8 @@ def quad_integrate(alphas, flux_scalings, coefs_noscaling,
         Interpolation coefficients for each flux and each
         interpolation band. This is a 3D array of size [P x M-1 x 3].
     t0 : float
+        Start time.
+    jalpha_ini : np.ndarray
         Start time.
     s0 : float
         Initial condition
@@ -299,11 +301,12 @@ def quad_integrate(alphas, flux_scalings, coefs_noscaling,
     >>> fun = lambda x: 1-x**6/2
     >>> alphas = np.array([0.6, 0.8, 1.2])
     >>> coefs = approx.quad_coefficient_matrix([fun], alphas, approx_opt=1)
+    >>> jalpha_ini = np.ones(1, dtype=np.int32)
     >>> sc = np.ones(1)
     >>> t0 = 0
     >>> s0 = 0.8
     >>> timestep = 1.
-    >>> niter, s1, fx = quad_integrate(alphas, sc, coefs, t0, s0, timestep)
+    >>> niter, s1, fx = quad_integrate(alphas, sc, coefs, t0, jalpha_ini, s0, timestep)
     >>> niter
     np.int32(1)
     >>> s1
@@ -317,8 +320,16 @@ def quad_integrate(alphas, flux_scalings, coefs_noscaling,
     s1 = np.zeros(1, dtype=np.float64)
 
     # run
-    ierr = c_pyquasoare.quad_integrate(alphas, flux_scalings, coefs_noscaling,
-                                       t0, s0, timestep, niter, s1, fluxes)
+    ierr = c_pyquasoare.quad_integrate(alphas,
+                                       flux_scalings,
+                                       coefs_noscaling,
+                                       t0,
+                                       jalpha_ini,
+                                       s0,
+                                       timestep,
+                                       niter,
+                                       s1,
+                                       fluxes)
     if ierr > 0:
         mess = c_pyquasoare.get_error_message(ierr).decode()
         raise ValueError("c_pyquasoare.quad_integrate"

@@ -8,8 +8,8 @@ int c_quad_steady(double a, double b, double c, double steady[2]){
     c_quad_constants(a, b, c, constants);
     Delta = constants[0];
 
-    steady[0] = c_get_nan();
-    steady[1] = c_get_nan();
+    steady[0] = NAN;
+    steady[1] = NAN;
 
     if(notnull(a)) {
         if(isnull(Delta))
@@ -74,7 +74,7 @@ int c_quad_steady_flux_scalings(int nalphas, int nfluxes, int nflux_scalings,
 
             /* Get bounds and adjust coefficients for extrapolation */
             if(j == -1) {
-                al0 = -c_get_inf();
+                al0 = -INFINITY;
                 al1 = alphas[0];
                 c_quad_coefficients_tangent(a, b, c, al1, coefs_tangent);
                 a = coefs_tangent[0];
@@ -83,7 +83,7 @@ int c_quad_steady_flux_scalings(int nalphas, int nfluxes, int nflux_scalings,
             }
             else if (j == nalphas - 1) {
                 al0 = alphas[j];
-                al1 = c_get_inf();
+                al1 = INFINITY;
                 c_quad_coefficients_tangent(a, b, c, al0, coefs_tangent);
                 a = coefs_tangent[0];
                 b = coefs_tangent[1];
@@ -113,7 +113,7 @@ int c_quad_steady_flux_scalings(int nalphas, int nfluxes, int nflux_scalings,
         /* store */
         for(j = 0; j < ncols; j ++) {
             s = buff[j];
-            s = s < DBL_MAX - 1 ? s : c_get_nan();
+            s = s < DBL_MAX - 1 ? s : NAN;
             steady[i * ncols + j] = s;
         }
     }

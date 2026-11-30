@@ -26,31 +26,32 @@ source_file = Path(__file__).resolve()
 FTEST = source_file.parent
 
 
-def test_find_alpha(allclose):
-    alphas = np.linspace(0, 1, 4)
+@pytest.mark.parametrize("nalphas", [5, 10, 50, 500])
+def test_find_alpha(nalphas, allclose):
+    jalpha = 0
+    alphas = np.linspace(0, 1, nalphas)
+
+    da1 = alphas[:2].mean()
+    da2 = da1 * 1e-10
+
+    finda = integrate.__find_alpha
     for ia, a in enumerate(alphas):
-        ialpha = integrate.__find_alpha(alphas, a)
-        assert ialpha == min(ia, 2)
+        # Exactly at alpha node
+        ialpha = finda(jalpha, alphas, a)
+        assert ialpha == ia
 
-    u0 = -1.
-    ialpha = integrate.__find_alpha(alphas, u0)
+        # Slightly above
+        for aa in [a + da1, a + da2]:
+            ialpha = finda(jalpha, alphas, aa)
+            assert ialpha == ia
+
+        # Slightly below
+        for aa in [a - da1, a - da2]:
+            ialpha = finda(jalpha, alphas, aa)
+            assert ialpha == ia - 1
+
+    ialpha = finda(jalpha, alphas, -1)
     assert ialpha == -1
-
-    u0 = 1.1
-    ialpha = integrate.__find_alpha(alphas, u0)
-    assert ialpha == 3
-
-    u0 = 0.2
-    ialpha = integrate.__find_alpha(alphas, u0)
-    assert ialpha == 0
-
-    u0 = 0.4
-    ialpha = integrate.__find_alpha(alphas, u0)
-    assert ialpha == 1
-
-    u0 = 0.7
-    ialpha = integrate.__find_alpha(alphas, u0)
-    assert ialpha == 2
 
 
 def test_eta_fun(allclose):
@@ -534,9 +535,11 @@ def test_integrate_doc():
     t_start = 0.
     s_start = 0.
     timestep = 1.
+    jalpha_ini = np.zeros(1, dtype=np.int32)
     for i in range(P):
         n, s_end, fluxes = integrate.quad_integrate(alphas, scalings[i],
                                                     coefs, t_start,
+                                                    jalpha_ini,
                                                     s_start, timestep)
         s_start = s_end
         assert np.all(~np.isnan(fluxes))
@@ -584,17 +587,22 @@ def test_reservoir_equation_extrapolation(allclose, ntry, reservoir_function,
         # Solve
         sims = [s0]
         s_start = s0
+        jalpha_slow = 0
+        jalpha_ini = np.zeros(1, dtype=np.int32)
+
         for i in range(len(t1)-1):
             t_start = t1[i]
             timestep = t1[i+1]-t_start
             # integrate - C code
             _, s_end, fluxes = integrate.quad_integrate(alphas, scalings,
                                                         coefs, t_start,
+                                                        jalpha_ini,
                                                         s_start, timestep)
             # integrate - python code
-            _, s_end_slow, fluxes_slow = slow.quad_integrate(alphas, scalings,
-                                                             coefs, t_start,
-                                                             s_start, timestep)
+            jalpha_slow, _, s_end_slow, fluxes_slow = slow.quad_integrate(jalpha_slow,
+                                                                          alphas, scalings,
+                                                                          coefs, t_start,
+                                                                          s_start, timestep)
             if fname != "stiff":
                 assert allclose(s_end, s_end_slow)
                 assert np.allclose(fluxes, fluxes_slow)
@@ -671,7 +679,7 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
     dfuns = [dinp, dfun]
 
     # Optimize approx
-    nalphas = 11
+    nalphas = 51
     alphas = np.linspace(alpha0, alpha1, nalphas)
     approx_opt = 2 if fname in ["logistic", "sin", "runge", "genlogistic"] else 1
     coefs = approx.quad_coefficient_matrix(funs, alphas, approx_opt)
@@ -712,12 +720,16 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
         niter, sims = [0], [s0]
         s_start = s0
         start_exec = time.time()
+        jalpha_slow = 0
+        jalpha_ini = np.zeros(1, dtype=np.int32)
+
         for i in range(len(t1)-1):
             t_start = t1[i]
             timestep = t1[i+1]-t_start
             # C code
             n, s_end, fluxes = integrate.quad_integrate(alphas, scalings,
                                                         coefs, t_start,
+                                                        jalpha_ini,
                                                         s_start, timestep)
 
             # Check mass balance
@@ -726,9 +738,10 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
 
 
             # Python code
-            n_slow, s_end_slow, fluxes_slow = slow.quad_integrate(alphas, scalings,
-                                                                  coefs, t_start,
-                                                                  s_start, timestep)
+            jalpha_slow, n_slow, s_end_slow, fluxes_slow = slow.quad_integrate(jalpha_slow,
+                                                                               alphas, scalings,
+                                                                               coefs, t_start,
+                                                                               s_start, timestep)
             if fname != "stiff":
                 assert allclose(s_end, s_end_slow)
                 assert allclose(fluxes, fluxes_slow)
@@ -756,21 +769,22 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
 
     err_thresh = {
         "x2": 1e-12,
-        "x4": 1e-3,
-        "x6": 1e-3,
-        "x8": 5e-3,
-        "tanh": 5e-3,
-        "exp": 5e-5,
-        "sin": 5e-3,
-        "runge": 1e-3,
-        "stiff": 5e-7,
-        "ratio": 5e-4,
+        "x4": 5e-6,
+        "x6": 5e-6,
+        "x8": 5e-6,
+        "tanh": 1e-4,
+        "exp": 1e-7,
+        "sin": 1e-5,
+        "runge": 1e-6,
+        "stiff": 1e-6,
+        "ratio": 1e-6,
         "logistic": 1e-12,
-        "genlogistic": 5e-3
+        "genlogistic": 1e-5
     }
     assert errmax_app_max < err_thresh[fname]
     #assert time_app<time_num*3.
 
+    logger.info("")
     logger.info(f"[{fname}] approx vs analytical: errmax={errmax_app_max:3.2e}"\
                     +f" / time={time_app:3.3e}ms / niter={niter_app}")
 
@@ -785,7 +799,7 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
 @pytest.mark.parametrize("siteid", data_reader.SITEIDS)
 @pytest.mark.parametrize("X1", [50, 200, 1000])
 def test_reservoir_equation_gr4j(siteid, X1, debug_mode, allclose):
-    nalphas = 20
+    nalphas = 50
     alphas = np.linspace(0., 1.2, nalphas)
     start, end = "2017-01", "2022-12-31"
     nsubdiv = 10000
@@ -815,6 +829,7 @@ def test_reservoir_equation_gr4j(siteid, X1, debug_mode, allclose):
 
     # Run solution based on quadratic function
     sims = np.zeros_like(expected)
+    jalpha_ini = np.zeros(1, dtype=np.int32)
     for t in range(nval):
         P, E = inputs[t]
 
@@ -826,6 +841,7 @@ def test_reservoir_equation_gr4j(siteid, X1, debug_mode, allclose):
         # Integate equation
         n, s_end, fx = integrate.quad_integrate(alphas, scalings,
                                                 coefs, 0.,
+                                                jalpha_ini,
                                                 s_start, 1.)
         sims[t, 0] = s_end*X1
         sims[t, 1] = fx[0]*X1
@@ -859,11 +875,13 @@ def test_reservoir_interception(siteid, allclose):
     coefs = approx.quad_coefficient_matrix([fP, fE], alphas)
 
     s_start = 0.5
+    jalpha_ini = np.zeros(1, dtype=np.int32)
     niters = []
     intfun = integrate.quad_integrate
     for t in range(len(scalings)):
         niter, s_end, sim = intfun(alphas, scalings[t],
                                    coefs, 0.,
+                                   jalpha_ini,
                                    s_start, 1.)
         s_start = s_end
 

@@ -43,6 +43,7 @@ int main(){
 
     /* Setup ODE */
     double s0 = 0.1;
+    int jalpha_ini[1] = {0};
     double t0 = 0.;
     double timestep = 0.01;
     double t1;
@@ -64,7 +65,7 @@ int main(){
 
         /* Store level and fluxes - QuaSoARe solution */
         c_quad_integrate(nalphas, nfluxes, alphas, scalings,
-                         coefs, t0, s0, t1,
+                         coefs, t0, jalpha_ini, s0, t1,
                          niter, s1, fluxes);
 
         /* Store level - Analytical solution */
@@ -72,7 +73,7 @@ int main(){
         anl = (s0 + omega) / (1 + s0 * omega);
 
         fprintf(fp, "%0.8f,%0.8f,%0.8f,%0.8f,%0.8f\n",
-                t1, s1[0], fluxes[0], fluxes[1], anl);
+                t1, s1[0], fluxes[0], -fluxes[1], anl);
     }
     fclose(fp);
     fprintf(stdout, ".. process completed\n");

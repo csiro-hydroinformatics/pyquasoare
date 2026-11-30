@@ -278,15 +278,6 @@ def test_accuracy():
     eps = abs(approx.QUASOARE_ACCURACY)
     assert eps>0
 
-def test_get_nan():
-    nan = c_pyquasoare.get_nan()
-    assert np.isnan(nan)
-
-def test_get_inf():
-    inf = c_pyquasoare.get_inf()
-    assert inf>0
-    assert np.isinf(inf)
-
 def test_function_runtime():
     pytest.skip("no useful")
     nrepeat = 5000000
