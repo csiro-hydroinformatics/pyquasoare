@@ -726,10 +726,10 @@ def test_reservoir_equation(allclose, ntry, reservoir_function, debug_mode):
             t_start = t1[i]
             timestep = t1[i+1]-t_start
             # C code
-            _, n, s_end, fluxes = integrate.quad_integrate(alphas, scalings,
-                                                           coefs, t_start,
-                                                           jalpha_ini,
-                                                           s_start, timestep)
+            n, s_end, fluxes = integrate.quad_integrate(alphas, scalings,
+                                                        coefs, t_start,
+                                                        jalpha_ini,
+                                                        s_start, timestep)
 
             # Check mass balance
             if fname != "stiff":
@@ -877,10 +877,10 @@ def test_reservoir_interception(siteid, allclose):
     niters = []
     intfun = integrate.quad_integrate
     for t in range(len(scalings)):
-        _, niter, s_end, sim = intfun(alphas, scalings[t],
-                                      coefs, 0.,
-                                      jalpha_ini,
-                                      s_start, 1.)
+        niter, s_end, sim = intfun(alphas, scalings[t],
+                                   coefs, 0.,
+                                   jalpha_ini,
+                                   s_start, 1.)
         s_start = s_end
 
         pc = (scalings[t][0] - sim[0]) * theta
