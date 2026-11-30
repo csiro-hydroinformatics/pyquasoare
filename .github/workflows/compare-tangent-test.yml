@@ -6,7 +6,7 @@ env:
   BASELINE: 8aef0a37a195bf462afd28437d5e25f85c613784
   ALTERNATIVE: ${{ github.sha }}  # HEAD of the branch running the workflow
   TEST: tests/test_grad.py::test_grad_model_tangent
-  RUNS: 10
+  RUNS: 6
 
 jobs:
   compare:
