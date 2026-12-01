@@ -1,16 +1,24 @@
-name: Compare test_grad_model_tangent runtime
+name: Compare test runtimes
 
 on: workflow_dispatch
 
 env:
   BASELINE: 8aef0a37a195bf462afd28437d5e25f85c613784
   ALTERNATIVE: ${{ github.sha }}  # HEAD of the branch running the workflow
-  TEST: tests/test_grad.py::test_grad_model_tangent
   RUNS: 6
 
 jobs:
   compare:
+    name: ${{ matrix.test }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # a failing test doesn't cancel the others
+      matrix:
+        test:  # one job per line: add or remove tests here
+          - tests/test_grad.py::test_grad_model_tangent
+          - tests/test_models.py::test_gr4jprod
+    env:
+      TEST: ${{ matrix.test }}
     steps:
       - name: Check out baseline
         uses: actions/checkout@v7
