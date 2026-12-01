@@ -16,7 +16,7 @@ jobs:
       matrix:
         test:  # one job per line: add or remove tests here
           - tests/test_grad.py::test_grad_model_tangent
-          - tests/test_models.py::test_gr4jprod
+          - tests/test_grad.py::test_grad_reservoir
     env:
       TEST: ${{ matrix.test }}
     steps:
