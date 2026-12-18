@@ -286,6 +286,7 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
     double x_end = x[0];
 
     /* Initial band */
+    int jalpha_bounded;
     int jalpha = c_find_alpha(*jalpha_ini, nalphas, alphas, x_start);
 
     /* Check data */
@@ -314,24 +315,16 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
         extrapolating = extrapolating_low + extrapolating_high > 0 ? 1 : 0;
 
         /* Get band limits */
-        if(extrapolating_low) {
+        jalpha_bounded = jalpha < 0 ? 0 : jalpha > nalphas - 2 ? nalphas - 2 : jalpha;
+        alpha0 = alphas[jalpha_bounded];
+        alpha1 = alphas[jalpha_bounded + 1];
+        dalpha = alpha1 - alpha0;
+        alpha_ratio = alpha0 / dalpha;
+
+        if(extrapolating_low)
             alpha0 = -1 * INFINITY;
-            alpha1 = alphas[jalpha + 1];
-            dalpha = alphas[jalpha + 2] - alphas[jalpha + 1];
-	        alpha_ratio = alpha1 / dalpha;
-        }
-        else if (extrapolating_high) {
-            alpha0 = alphas[jalpha];
+        else if (extrapolating_high)
             alpha1 = INFINITY;
-            dalpha = alphas[jalpha] - alphas[jalpha - 1];
-	        alpha_ratio = alpha0 / dalpha;
-        }
-        else {
-            alpha0 = alphas[jalpha];
-            alpha1 = alphas[jalpha + 1];
-            dalpha = alphas[jalpha + 1] - alphas[jalpha];
-	        alpha_ratio = alpha0 / dalpha;
-        }
 
         /* Sum coefficients accross fluxes */
         M = 0.; S = 0.;
