@@ -1,6 +1,6 @@
 name: Compare test runtimes
 
-on: workflow_dispatch
+on: [push]
 
 env:
   BASELINE: 8aef0a37a195bf462afd28437d5e25f85c613784
