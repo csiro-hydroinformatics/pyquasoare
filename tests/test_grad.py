@@ -310,19 +310,21 @@ def test_get_alphas(nalphas, amin, amax, nreservoirs):
 @pytest.mark.parametrize("timestep", [1])
 @pytest.mark.parametrize("demand", DEMANDS)
 @pytest.mark.parametrize("eps", [-NUMDIFF_EPS, 0., NUMDIFF_EPS])
-def test_reservoir_functions(siteid, reservoir, gamma, timestep, demand, eps):
+def test_reservoir_functions(siteid, reservoir, gamma, timestep, demand, eps,
+                             allclose):
     Qstars, scalings = get_data(siteid, reservoir, timestep, gamma, demand,
                                 -365 * 10)
     alphas, coefs, coefs_lin = get_alphas_and_coefs(reservoir, scalings)
-    coefs_lin *= 1 + eps
 
-    a0 = alphas[:-1][None, :]
-    c0 = coefs_lin[:, :, 0] * a0 + coefs_lin[:, :, 1]
-    assert np.all(c0 >= 0)
+    assert np.all(coefs_lin >= 0)
 
-    a1 = alphas[1:][None, :]
-    c1 = coefs_lin[:, :, 0] * a1 + coefs_lin[:, :, 1]
-    assert np.all(c1 >= 0)
+    dalpha = np.diff(alphas)
+    dfun = np.diff(coefs_lin, axis=2)
+    sig = dfun / dalpha[None, :, None]
+    assert allclose(sig, coefs[:, :, [1]])
+
+    mu = coefs_lin[:, :, [0]] - sig * alphas[:-1][None, :, None]
+    assert allclose(mu, coefs[:, :, [2]])
 
 
 @pytest.mark.parametrize("linktype", ["outflow", "bypass"])

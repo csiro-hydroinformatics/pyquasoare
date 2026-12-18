@@ -221,14 +221,18 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
 
     double M = 0., S = 0.;
     double term0, term1, term01, xmax;
+    double fun0ij = 0., fun1ij = 0.;
     double mij = 0., sij = 0.;
     double expmb = 0.;
     double flx;
     double funval = 0.;
     double funval_prev = 0.;
-    double alpha0, alpha1;
+    double alpha0, alpha1, alpha_ratio, dalpha;
     double alpha_min = alphas[0];
     double alpha_max = alphas[nalphas-1];
+
+    double fun0j_vect[QUASOARE_GRAD_NFLUXES_INPUTS];
+    double fun1j_vect[QUASOARE_GRAD_NFLUXES_INPUTS];
 
     double mj_vect[QUASOARE_GRAD_NFLUXES_INPUTS];
     double sj_vect[QUASOARE_GRAD_NFLUXES_INPUTS];
@@ -310,8 +314,24 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
         extrapolating = extrapolating_low + extrapolating_high > 0 ? 1 : 0;
 
         /* Get band limits */
-        alpha0 = extrapolating_low ? -1 * INFINITY : alphas[jalpha];
-        alpha1 = extrapolating_high ? INFINITY : alphas[jalpha + 1];
+        if(extrapolating_low) {
+            alpha0 = -1 * INFINITY;
+            alpha1 = alphas[jalpha + 1];
+            dalpha = alphas[jalpha + 2] - alphas[jalpha + 1];
+	        alpha_ratio = alpha1 / dalpha;
+        }
+        else if (extrapolating_high) {
+            alpha0 = alphas[jalpha];
+            alpha1 = INFINITY;
+            dalpha = alphas[jalpha] - alphas[jalpha - 1];
+	        alpha_ratio = alpha0 / dalpha;
+        }
+        else {
+            alpha0 = alphas[jalpha];
+            alpha1 = alphas[jalpha + 1];
+            dalpha = alphas[jalpha + 1] - alphas[jalpha];
+	        alpha_ratio = alpha0 / dalpha;
+        }
 
         /* Sum coefficients accross fluxes */
         M = 0.; S = 0.;
@@ -324,14 +344,18 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
             else
                 idx_c = (nalphas - 1) * ncoefs * inp + ncoefs * jalpha;
 
-            sij = coefs_linear[idx_c];        // Slope
-            mij = coefs_linear[idx_c + 1];    // Intercept
+	        // function values at the boundaries of interpolation bands
+	        fun0ij = coefs_linear[idx_c];        // fun(alpha0)
+            fun1ij = coefs_linear[idx_c + 1];    // fun(alpha1)
 
             /* All flux functions are assumed positive except demand
              * which can oscillate between pos and neg */
-            if(1 - extrapolating && (inp != QUASOARE_GRAD_IFLUX_DEMAND) &&
-                    (mij + sij * alpha0 < 0 || mij + sij * alpha1 < 0))
+            if((1 - extrapolating) && (inp != QUASOARE_GRAD_IFLUX_DEMAND) &&
+                    (fun0ij < 0 || fun1ij < 0))
                 return QUASOARE_NEGATIVE_FLUX_FUNCTION;
+
+            sij = (fun1ij - fun0ij) / dalpha;    // Slope
+            mij = (1 + alpha_ratio) * fun0ij - alpha_ratio * fun1ij;    // Intercept
 
             /* Store flux coefficents */
             mj_vect[inp] = mij;

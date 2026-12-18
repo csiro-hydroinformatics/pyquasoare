@@ -122,13 +122,25 @@ def get_alphas(nalphas, amin=0, amax=1.,
     return np.repeat(np.array(alphas)[None, :], nreservoirs, axis=0)
 
 
-def lin_coefficient_matrix(funs, alphas):
+def lin_coefficient_matrix(funs, alphas, out=None):
     if len(funs) != NFLUXES_INPUTS:
         raise ValueError(f"Expected {NFLUXES_INPUTS} flux functions, got {len(funs)}.")
-    coefs = approx.quad_coefficient_matrix(funs, alphas,
-                                           approx_opt=0)
-    return np.ascontiguousarray(coefs[:, :, 1:])
 
+    nalphas = len(alphas)
+    shape = (NFLUXES_INPUTS, nalphas - 1, 2)
+    if out is None:
+        out = np.empty(shape)
+    else:
+        if out.shape != shape:
+            errmsg = f"Expected out of shape {shape}, got {out.shape}."
+            raise ValueError(errmsg)
+
+    for ifun, fun in enumerate(funs):
+        fa = fun(alphas)
+        out[ifun, :, 0] = fa[:-1]
+        out[ifun, :, 1] = fa[1:]
+
+    return out
 
 # -- comparison functions --
 def isabove(abs_y, prob):
