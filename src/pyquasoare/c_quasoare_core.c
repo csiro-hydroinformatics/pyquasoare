@@ -412,7 +412,10 @@ int c_quad_integrate(int nalphas, int nfluxes,
     double s_start = s0;
     double s_end = s0;
 
-    if(nfluxes>=QUASOARE_NFLUXES_MAX)
+    if(nalphas >= QUASOARE_NALPHAS_MAX)
+        return QUASOARE_NALPHAS_TOO_LARGE;
+
+    if(nfluxes >= QUASOARE_NFLUXES_MAX)
         return QUASOARE_NFLUXES_TOO_LARGE;
 
     for(i=0; i<nfluxes; i++)

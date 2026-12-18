@@ -251,6 +251,8 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
 
     /* Variables related to gradients */
     unsigned int reservoir_id, type_id;
+    unsigned int type_var = 0;
+    unsigned int jalpha_var = 0;
     double w, R, dR, dS, dM, tau;
     double dx_start, dx_end;
     double integ_x, integ_dx;
@@ -290,6 +292,9 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
     int jalpha = c_find_alpha(*jalpha_ini, nalphas, alphas, x_start);
 
     /* Check data */
+    if(nalphas >= QUASOARE_NALPHAS_MAX)
+        return QUASOARE_NALPHAS_TOO_LARGE;
+
     qi = Qstars[0];
 
     if(enforce_potential_inflow_pos) {
@@ -553,6 +558,40 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                     dQstars_ext[idx_dq0 + 1] = 0.;
                     dQstars_ext[idx_dq0 + 2] = 0.;
                     dQstars_ext[idx_dq0 + inp] = qi;
+                }
+                else if (type_id >= QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW) {
+                    /* >> Gradient against flux function value << */
+                    type_var = type_id / QUASOARE_NALPHAS_MAX;
+                    jalpha_var = type_id % QUASOARE_NALPHAS_MAX;
+
+                    if(jalpha_var > nalphas - 1)
+                        return QUASOARE_GRAD_JALPHA_VAR_TOOLARGE;
+
+                    /* Case where jalpha_var is outside of the interval
+                     * [jalpha_bounded, jalpha_bounded + 1]:
+                     * In this case, the gradient is null because the output
+                     * does not dependend on the flux function values at this
+                     * point */
+                    if(jalpha_var < jalpha_bounded || jalpha_var > jalpha_bounded + 1) {
+                        dM = 0;
+                        dS = 0;
+                        dQstars_ext[idx_dq0] = 0;
+                        dQstars_ext[idx_dq0 + 1] = 0;
+                        dQstars_ext[idx_dq0 + 2] = 0;
+                    }
+                    else {
+                        // Remember :
+                        //sij = (fun1ij - fun0ij) / dalpha;    // Slope
+                        //mij = (1 + alpha_ratio) * fun0ij - alpha_ratio * fun1ij;    // Intercept
+                        // Mj = (Q*1 * mu1j + Q*2 * mu2j) / Γ - mu3j / Δ
+                        // Sj = (Q*1 * sig1j + Q*2 * sig2j) / Γ - sig3j / Δ
+
+                        /* case where x is in [f(alpha[jalpha_var]), f(alphas[jalpha_var + 1]) ] */
+                        /* TODO ! */
+
+                        /* case where x is in [f(alpha[jalpha_var - 1]), f(alphas[jalpha_var]) ] */
+                        /* TODO ! */
+                    }
                 }
                 else
                     return QUASOARE_GRAD_TYPEID_NOT_FOUND;
