@@ -406,9 +406,9 @@ def test_lin_coefficient_matrix(reservoir, allclose):
     coefs = gradients.lin_coefficient_matrix(funs, alphas)
 
     for i, f in enumerate(funs):
-        y1 = f(alphas)[:-1]
-        y2 = coefs[i][:, 0] * alphas[:-1] + coefs[i][:, 1]
-        assert allclose(y1, y2)
+        y = f(alphas)
+        assert allclose(coefs[i, :, 0], y[:-1])
+        assert allclose(coefs[i, :, 1], y[1:])
 
 
 def test_grad_integrate_error():
