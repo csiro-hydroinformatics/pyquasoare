@@ -344,7 +344,10 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
 
 	        // function values at the boundaries of interpolation bands
 	        fun0ij = coefs_linear[idx_c];        // fun(alpha0)
+            fun0j_vect[inp] = fun0ij;
+
             fun1ij = coefs_linear[idx_c + 1];    // fun(alpha1)
+            fun1j_vect[inp] = fun1ij;
 
             /* All flux functions are assumed positive except demand
              * which can oscillate between pos and neg */
@@ -562,10 +565,26 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                 else if (type_id >= QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW) {
                     /* >> Gradient against flux function value << */
                     type_var = type_id / QUASOARE_NALPHAS_MAX;
+
+                    /* Identify input number */
+                    if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW)
+                        inp = 0;
+                    else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND)
+                        inp = 1;
+                    else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE)
+                        inp = 1;
+
+                    /* Identify interpolation band number */
                     jalpha_var = type_id % QUASOARE_NALPHAS_MAX;
 
                     if(jalpha_var > nalphas - 1)
                         return QUASOARE_GRAD_JALPHA_VAR_TOOLARGE;
+
+                    /* Derivative of Qstars are null because they are
+                     * indepedent of flux function values */
+                    dQstars_ext[idx_dq0] = 0;
+                    dQstars_ext[idx_dq0 + 1] = 0;
+                    dQstars_ext[idx_dq0 + 2] = 0;
 
                     /* Case where jalpha_var is outside of the interval
                      * [jalpha_bounded, jalpha_bounded + 1]:
@@ -575,22 +594,24 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                     if(jalpha_var < jalpha_bounded || jalpha_var > jalpha_bounded + 1) {
                         dM = 0;
                         dS = 0;
-                        dQstars_ext[idx_dq0] = 0;
-                        dQstars_ext[idx_dq0 + 1] = 0;
-                        dQstars_ext[idx_dq0 + 2] = 0;
                     }
-                    else {
+                    else if(jalpha_var == jalpha_bounded) {
+                        // Derivative against fun0ij
                         // Remember :
                         //sij = (fun1ij - fun0ij) / dalpha;    // Slope
                         //mij = (1 + alpha_ratio) * fun0ij - alpha_ratio * fun1ij;    // Intercept
                         // Mj = (Q*1 * mu1j + Q*2 * mu2j) / Γ - mu3j / Δ
                         // Sj = (Q*1 * sig1j + Q*2 * sig2j) / Γ - sig3j / Δ
 
-                        /* case where x is in [f(alpha[jalpha_var]), f(alphas[jalpha_var + 1]) ] */
-                        /* TODO ! */
-
-                        /* case where x is in [f(alpha[jalpha_var - 1]), f(alphas[jalpha_var]) ] */
-                        /* TODO ! */
+                        qi = rescaled_Qstars_ext[inp];
+                        dM = qi * (1 + alpha_ratio) / gamma;
+                        dS = - qi / dalpha / gamma;
+                    }
+                    else if(jalpha_var == jalpha_bounded + 1) {
+                        // Derivative against fun1ij
+                        qi = rescaled_Qstars_ext[inp];
+                        dM = - qi * alpha_ratio / gamma;
+                        dS = qi / dalpha / gamma;
                     }
                 }
                 else
@@ -726,11 +747,11 @@ unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
 
     /* .. we assume that we compute the derivative
      * agains all possible variable types */
-    unsigned int nvariables = QUASOARE_GRAD_VARTYPE_NUMBER;
-    unsigned int variables_reservoir_id[QUASOARE_GRAD_VARTYPE_NUMBER];
-    unsigned int variables_type_id[QUASOARE_GRAD_VARTYPE_NUMBER];
+    unsigned int nvariables = 4;
+    unsigned int variables_reservoir_id[4];
+    unsigned int variables_type_id[4];
 
-    double dQstars_ext[ QUASOARE_GRAD_VARTYPE_NUMBER*QUASOARE_GRAD_NFLUXES_INPUTS ];
+    double dQstars_ext[4 * QUASOARE_GRAD_NFLUXES_INPUTS];
 
     /* initialise derivatives of state and inputs */
     int jalpha_ini[1];

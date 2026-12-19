@@ -506,7 +506,7 @@ def test_grad_integrate(siteid, reservoir, gamma, timestep, demand, allclose):
 
     # Loop and integrate
     rid = 0 # this is the top reservoir
-    nv = gradients.VARTYPE_NUMBER
+    nv = 4
     vrid = np.repeat(np.arange(nres, dtype=np.int32), nv)
     vtid = np.tile(np.arange(nv, dtype=np.int32), nres)
 
@@ -743,7 +743,7 @@ def test_grad_reservoir_tangent(siteid, reservoir, gamma, timestep,
     assert allclose(dfx[:, :, 2] + dfx[:, :, 3], dfx[:, :, 5])
 
     # Numerical difference for each variable
-    for vid in range(gradients.VARTYPE_NUMBER):
+    for vid in range(4):
         dx_v = dx[:, vid]
         dfx_v = dfx[:, vid]
 
@@ -1120,7 +1120,7 @@ def test_grad_model_tangent(siteid, timestep_agg, nsubsteps,
     mod.set_coefs_linear(1, "gr4jprod")
     mod.set_coefs_linear(2, "gr4jroute")
 
-    nvs = np.arange(gradients.VARTYPE_NUMBER)
+    nvs = np.arange(4)
     vspecs = [[res, i] for res in range(1, mod.nreservoirs) for i in nvs]
     mod.allocate(ntimesteps_agg=len(hclim),
                  variables_specs=vspecs,
