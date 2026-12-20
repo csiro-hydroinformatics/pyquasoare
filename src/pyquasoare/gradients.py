@@ -255,7 +255,6 @@ def grad_reservoir(alphas, gamma,
         Integration time step.
     dx0 : np.array
         Initial derivative condition against independent variables.
-        This is a vector of length VARTYPE_NUMBER.
         Here we assume that we seek the derivative of the output fluxes
         against all possible types of  independent variables.
         By default, this vector is initialised to an vector of 0.
@@ -305,7 +304,7 @@ def grad_reservoir(alphas, gamma,
     """
     errors_check(errors)
     nval = Qstars.shape[0]
-    nvariables = VARTYPE_NUMBER
+    nvariables = 4
     enforce_potential_inflow_pos = int(enforce_potential_inflow_pos)
 
     if flux_scalings is None:
