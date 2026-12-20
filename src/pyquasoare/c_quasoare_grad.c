@@ -573,6 +573,8 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                         inp = 1;
                     else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE)
                         inp = 1;
+                    else
+                        return QUASOARE_GRAD_TYPE_VAR_TOOLARGE;
 
                     /* Identify interpolation band number */
                     jalpha_var = type_id % QUASOARE_NALPHAS_MAX;
@@ -597,6 +599,7 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                     }
                     else if(jalpha_var == jalpha_bounded) {
                         // Derivative against fun0ij
+
                         // Remember :
                         //sij = (fun1ij - fun0ij) / dalpha;    // Slope
                         //mij = (1 + alpha_ratio) * fun0ij - alpha_ratio * fun1ij;    // Intercept
@@ -737,6 +740,9 @@ unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
     unsigned int nfxp = QUASOARE_GRAD_NFLUXES_POTENTIAL;
     unsigned int nfxo = QUASOARE_GRAD_NFLUXES_OUTPUTS;
 
+    if(nalphas > QUASOARE_NALPHAS_MAX_RESERVOIR)
+        return QUASOARE_NALPHAS_TOO_LARGE;
+
     /* configure model for a single reservoir */
     unsigned int current_reservoir_id = 0;
 
@@ -747,11 +753,12 @@ unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
 
     /* .. we assume that we compute the derivative
      * agains all possible variable types */
-    unsigned int nvariables = 4;
-    unsigned int variables_reservoir_id[4];
-    unsigned int variables_type_id[4];
+    unsigned int variables_reservoir_id[QUASOARE_GRAD_RESERVOIR_NVARS_MAX];
+    unsigned int variables_type_id[QUASOARE_GRAD_RESERVOIR_NVARS_MAX];
+    unsigned int type_var = 0, jalpha_var = 0, dvar_fx;
+    unsigned int nvariables = 4 + nalphas * 3;
 
-    double dQstars_ext[4 * QUASOARE_GRAD_NFLUXES_INPUTS];
+    double dQstars_ext[QUASOARE_GRAD_RESERVOIR_NVARS_MAX * QUASOARE_GRAD_NFLUXES_INPUTS];
 
     /* initialise derivatives of state and inputs */
     int jalpha_ini[1];
@@ -760,7 +767,17 @@ unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
 
     for(dvar = 0; dvar < nvariables; dvar++){
         variables_reservoir_id[dvar] = 0;
-        variables_type_id[dvar] = dvar;
+        if(dvar <= QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE)
+            variables_type_id[dvar] = dvar;
+        else {
+            /* Encode the variable type using the flux function index
+             * and interpolation band index */
+            dvar_fx = dvar - QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE - 1;
+            type_var = QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW + dvar_fx / nalphas;
+            jalpha_var = dvar_fx % nalphas;
+            variables_type_id[dvar] = type_var * QUASOARE_NALPHAS_MAX + jalpha_var;
+        }
+
         dx[dvar] = 0.;
     }
 

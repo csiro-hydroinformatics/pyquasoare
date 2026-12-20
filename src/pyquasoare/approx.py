@@ -4,22 +4,27 @@ from pyquasoare import has_c_module
 
 if has_c_module():
     import c_pyquasoare
-    QUASOARE_EPS = c_pyquasoare.C_QUASOARE_EPS
-    QUASOARE_ATOL = c_pyquasoare.C_QUASOARE_ATOL
-    QUASOARE_RTOL = c_pyquasoare.C_QUASOARE_RTOL
-    QUASOARE_FLUX_TERM_RTOL1 = c_pyquasoare.C_QUASOARE_FLUX_TERM_RTOL1
-    QUASOARE_FLUX_TERM_RTOL2 = c_pyquasoare.C_QUASOARE_FLUX_TERM_RTOL2
-    QUASOARE_DELTA_ATOL = c_pyquasoare.C_QUASOARE_DELTA_ATOL
-    QUASOARE_PI = c_pyquasoare.C_QUASOARE_PI
-    QUASOARE_NFLUXES_MAX = c_pyquasoare.C_QUASOARE_NFLUXES_MAX
-    QUASOARE_ACCURACY = c_pyquasoare.compiler_accuracy_kahan()
 
+    EPS = c_pyquasoare.EPS
+    ATOL = c_pyquasoare.ATOL
+    RTOL = c_pyquasoare.RTOL
+    FLUX_TERM_RTOL1 = c_pyquasoare.FLUX_TERM_RTOL1
+    FLUX_TERM_RTOL2 = c_pyquasoare.FLUX_TERM_RTOL2
+    DELTA_ATOL = c_pyquasoare.DELTA_ATOL
+
+    PI = c_pyquasoare.PI
+
+    NFLUXES_MAX = c_pyquasoare.NFLUXES_MAX
+    NALPHAS_MAX = c_pyquasoare.NALPHAS_MAX
+    NALPHAS_MAX_RESERVOIR = c_pyquasoare.NALPHAS_MAX_RESERVOIR
+
+    ACCURACY = c_pyquasoare.compiler_accuracy_kahan()
 else:
     raise ImportError("Cannot run pyquasoare without C code."
                       + " Please compile C code.")
 
 
-def isequal(f1, f2, atol=QUASOARE_ATOL, rtol=QUASOARE_RTOL):
+def isequal(f1, f2, atol=ATOL, rtol=RTOL):
     """ Check if two values are equal given absolute
     and relative tolerance.
     """
@@ -27,7 +32,7 @@ def isequal(f1, f2, atol=QUASOARE_ATOL, rtol=QUASOARE_RTOL):
     return np.abs(f1-f2) < errmax
 
 
-def notequal(f1, f2, atol=QUASOARE_ATOL, rtol=QUASOARE_RTOL):
+def notequal(f1, f2, atol=ATOL, rtol=RTOL):
     """ Check if two values are not equal given absolute
     and relative tolerance.
     """
@@ -348,8 +353,8 @@ def quad_coefficient_matrix(funs, alphas, approx_opt=1, out=None):
     """
     nalphas = len(alphas)
     nfluxes = len(funs)
-    if nfluxes > QUASOARE_NFLUXES_MAX:
-        raise ValueError(f"Expected nfluxes<{QUASOARE_NFLUXES_MAX}, "
+    if nfluxes > NFLUXES_MAX:
+        raise ValueError(f"Expected nfluxes<{NFLUXES_MAX}, "
                          + f"got {nfluxes}.")
 
     coefs = np.zeros((nfluxes, nalphas - 1, 3)) if out is None else out

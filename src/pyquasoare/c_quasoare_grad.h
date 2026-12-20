@@ -33,6 +33,8 @@
 #define QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND 5
 #define QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE 6
 
+#define QUASOARE_GRAD_RESERVOIR_NVARS_MAX (4+QUASOARE_NALPHAS_MAX_RESERVOIR*3)
+
 double c_grad_forward(double M, double S, double t0, double x0, double t);
 
 double c_grad_inverse(double M, double S, double x0, double x1);

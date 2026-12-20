@@ -177,7 +177,10 @@ int c_get_error_message(int err_code, char message[100]){
         strncpy(message, "Number of reservoirs is too large", len);
 
     else if(err_code == QUASOARE_GRAD_JALPHA_VAR_TOOLARGE)
-        strncpy(message, "Flux function point index is too large", len);
+        strncpy(message, "Flux function point index in gradient variable is too large", len);
+
+    else if(err_code == QUASOARE_GRAD_TYPE_VAR_TOOLARGE)
+        strncpy(message, "Flux function type index in gradient variable is too large", len);
 
     else if(err_code == QUASOARE_UTILS_QD_NEGATIVE)
         strncpy(message, "qD value is negative", len);

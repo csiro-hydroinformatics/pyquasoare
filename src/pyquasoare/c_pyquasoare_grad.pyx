@@ -413,7 +413,7 @@ def grad_reservoir(int errors,
     # Check dimensions
     cdef unsigned int nalphas = alphas.shape[0]
     cdef unsigned int nval = Qstars.shape[0]
-    cdef unsigned int nvariables = 4
+    cdef unsigned int nvariables = 4 + 3 * nalphas
     cdef unsigned int nreservoirs = 1
 
     check_dim_coefs_linear(coefs_linear, nalphas, nreservoirs, False)

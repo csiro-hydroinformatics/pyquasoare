@@ -5,13 +5,13 @@ import numpy as np
 from scipy.integrate import solve_ivp
 
 from pyquasoare.approx import (
-    QUASOARE_ATOL,
-    QUASOARE_DELTA_ATOL,
-    QUASOARE_EPS,
-    QUASOARE_FLUX_TERM_RTOL1,
-    QUASOARE_FLUX_TERM_RTOL2,
-    QUASOARE_PI,
-    QUASOARE_RTOL,
+    ATOL,
+    DELTA_ATOL,
+    EPS,
+    FLUX_TERM_RTOL1,
+    FLUX_TERM_RTOL2,
+    PI,
+    RTOL,
     isequal,
     isnull,
     notequal,
@@ -160,7 +160,7 @@ def quad_delta_t_max(a, b, c, Delta, qD, sbar, s0):
         if isnull(Delta):
             delta_tmax = np.inf if tmp <= 0. else 1./tmp
         elif Delta < 0:
-            delta_tmax = (QUASOARE_PI/2.-eta_fun(tmp/qD, Delta))/qD
+            delta_tmax = (PI/2.-eta_fun(tmp/qD, Delta))/qD
         else:
             delta_tmax = np.inf if tmp < qD else -eta_fun(tmp/qD, Delta)/qD
 
@@ -176,7 +176,7 @@ def quad_forward(a, b, c, Delta, qD, sbar, t0, s0, t):
     if tau < 0 or tau > dtmax:
         return np.nan
 
-    if isequal(t0, t, QUASOARE_EPS, 0.):
+    if isequal(t0, t, EPS, 0.):
         return s0
 
     if isnull(a) and isnull(b):
@@ -185,7 +185,7 @@ def quad_forward(a, b, c, Delta, qD, sbar, t0, s0, t):
     elif isnull(a) and notnull(b):
         expmb = quad_expmxy(tau, b)
         s1 = s0 * math.exp(b*tau) + expmb * c \
-                    if abs(b*tau) > QUASOARE_EPS \
+                    if abs(b*tau) > EPS \
                     else s0*(1+b*tau)+c*tau
 
     else:
@@ -233,11 +233,11 @@ def quad_fluxes_increment(aj_vector, bj_vector, cj_vector,
     term12 = max(term1, term2)
 
     # Integrate S and S2
-    if term0 * QUASOARE_FLUX_TERM_RTOL1 > term12 or term12 == 0:
+    if term0 * FLUX_TERM_RTOL1 > term12 or term12 == 0:
         integS = s0 * tau + c * tau2 / 2
         integS2 = s0 * s0 * tau + s0 * c * tau2 + c * c * tau3 / 3.
 
-    elif term1 * QUASOARE_FLUX_TERM_RTOL2 > term2:
+    elif term1 * FLUX_TERM_RTOL2 > term2:
         c_b_ratio = c / b
         expmb = quad_expmxy(tau, b)
         integS = s0 * expmb + (expmb - tau) * c_b_ratio
@@ -248,7 +248,7 @@ def quad_fluxes_increment(aj_vector, bj_vector, cj_vector,
             + 2 * s0 * c_b_ratio * (expm2b - expmb)
 
     else:
-        if abs(Delta) < QUASOARE_DELTA_ATOL:
+        if abs(Delta) < DELTA_ATOL:
             integS = sbar * tau - quad_logpxy(tau * (s0 - sbar), a)
             integS2 = (s1 - s0 - b * integS - c * tau) / a
 
@@ -338,7 +338,7 @@ def quad_integrate(jalpha, alphas, scalings, coefs,
         print(f"scalings: {txt}")
 
     # Time loop
-    while t_end < t_final*(1-QUASOARE_EPS) and nit < niter_max:
+    while t_end < t_final*(1-EPS) and nit < niter_max:
         nit += 1
         extrapolating_low = int(jalpha < 0)
         extrapolating_high = int(jalpha >= nalphas-1)
@@ -391,8 +391,8 @@ def quad_integrate(jalpha, alphas, scalings, coefs,
             Cj += c
 
         # Round up coefficients
-        Aj = 0. if abs(Aj) < QUASOARE_EPS else Aj
-        Bj = 0. if abs(Bj) < QUASOARE_EPS else Bj
+        Aj = 0. if abs(Aj) < EPS else Aj
+        Bj = 0. if abs(Bj) < EPS else Bj
 
         # Discriminant
         Delta, qD, sbar = quad_constants(Aj, Bj, Cj)
@@ -423,8 +423,8 @@ def quad_integrate(jalpha, alphas, scalings, coefs,
             #    or non-decreasing
             if extrapolating:
                 # Ensure that s_end remains just inside interpolation range
-                s_low = alpha_min+2*QUASOARE_EPS
-                s_high = alpha_max-2*QUASOARE_EPS
+                s_low = alpha_min+2*EPS
+                s_high = alpha_max-2*EPS
                 if funval < 0. and extrapolating_high and s_end < s_high:
                     s_end = s_high
                     jalpha_next = nalphas-2
@@ -442,7 +442,7 @@ def quad_integrate(jalpha, alphas, scalings, coefs,
             # Increment time
             t_end = t_start+quad_inverse(Aj, Bj, Cj, Delta, qD, sbar,
                                          s_start, s_end)
-            if t_end > t_final or abs(funval) < QUASOARE_EPS:
+            if t_end > t_final or abs(funval) < EPS:
                 t_end = t_final
 
         if debug:
@@ -472,8 +472,8 @@ def quad_integrate(jalpha, alphas, scalings, coefs,
             jalpha = jalpha_next
 
     # Convergence problem
-    if notequal(t_end, t_final, QUASOARE_ATOL, QUASOARE_RTOL)\
-       and abs(funval) > QUASOARE_EPS:
+    if notequal(t_end, t_final, ATOL, RTOL)\
+       and abs(funval) > EPS:
         raise ValueError("No convergence")
 
     if debug:

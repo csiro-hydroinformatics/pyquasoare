@@ -304,7 +304,7 @@ def grad_reservoir(alphas, gamma,
     """
     errors_check(errors)
     nval = Qstars.shape[0]
-    nvariables = 4
+    nvariables = 4 + len(alphas) * 3;
     enforce_potential_inflow_pos = int(enforce_potential_inflow_pos)
 
     if flux_scalings is None:
