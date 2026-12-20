@@ -472,7 +472,7 @@ def process(config, script_paths, logger, data):
         a0, a1 = alphas[[ia, ia + 1]]
         f0, f1 = coefs[2, ia, [0, 1]]
         sig = (f1 - f0) / (a1 - a0)
-        dxi[i] = f0 + sig * (xx - a0)
+        dxi[i] = -f0 - sig * (xx - a0)
 
     col = "0.5"
     ax.plot(x, dxi, "-", color=col,
