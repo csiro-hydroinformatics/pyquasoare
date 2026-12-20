@@ -339,7 +339,7 @@ def log_model(config, logger, mod):
         logger.info(f"Gamma RO route = {gammas[iro]:0.1f}", ntab=1)
 
         iru = get_reservoir_id(config, ireach, f"uh0")
-        x4 = 1.25 * mod.nuh / mod.coefs_linear[iru, 2, 0, 0]
+        x4 = 1.25 * mod.nuh * mod.alphas[iru, -2] / mod.coefs_linear[iru, 2, -1, 0]
         logger.info(f"uh x4 = {x4:0.1f}", ntab=1)
 
 
@@ -427,7 +427,7 @@ def set_parameters(config, logger, mod):
         x4 = max(0.05, random_scalings(x4_std) * x4_mean)
         for iuh in range(nuh):
             iru = get_reservoir_id(config, ireach, f"uh{iuh}")
-            mod.coefs_linear[iru, 2, :, 0] = 1.25 * nuh / x4
+            mod.coefs_linear[iru, 2] *= 1.25 * nuh / x4
 
     # Store reservoir capacities
     mod.gammas = gammas

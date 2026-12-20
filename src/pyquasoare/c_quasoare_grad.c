@@ -164,6 +164,39 @@ unsigned int c_grad_aggregate_dfluxes_parallel(unsigned int nmodels,
     return ierr;
 }
 
+unsigned int c_grad_vartype_id_to_specs(int nalphas, unsigned int type_id, unsigned int specs[3]) {
+    unsigned int ierr = 0;
+    unsigned int type_var, inp, jalpha_var;
+
+    type_var = type_id / QUASOARE_NALPHAS_MAX;
+
+    /* Identify input number */
+    if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW)
+        inp = 0;
+    else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND)
+        inp = 1;
+    else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE)
+        inp = 1;
+    else
+        return QUASOARE_GRAD_TYPE_VAR_TOOLARGE;
+
+    /* Identify interpolation band number */
+    jalpha_var = type_id % QUASOARE_NALPHAS_MAX;
+
+    if(jalpha_var > nalphas - 1)
+        return QUASOARE_GRAD_JALPHA_VAR_TOOLARGE;
+
+    specs[0] = type_var;
+    specs[1] = inp;
+    specs[2] = jalpha_var;
+
+    return ierr;
+}
+
+
+unsigned int c_grad_vartype_specs_to_id(unsigned int type_var, unsigned int jalpha_var) {
+    return type_var * QUASOARE_NALPHAS_MAX + jalpha_var;
+}
 
 /* Integrate reservoir equation over 1 time step and compute associated fluxes
  * flux_scalings are scaling factors applied to
@@ -200,6 +233,7 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                               double * dx,
                               double * fluxes,
                               double * dfluxes) {
+    unsigned int ierr = 0;
     unsigned int inp, out, dvar;
     unsigned long idx_c, idx_dq0;
     unsigned long idx_df, idx_df0;
@@ -253,6 +287,7 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
     unsigned int reservoir_id, type_id;
     unsigned int type_var = 0;
     unsigned int jalpha_var = 0;
+    unsigned int specs_var[3] = {0, 0, 0};
     double w, R, dR, dS, dM, tau;
     double dx_start, dx_end;
     double integ_x, integ_dx;
@@ -564,23 +599,14 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                 }
                 else if (type_id >= QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW) {
                     /* >> Gradient against flux function value << */
-                    type_var = type_id / QUASOARE_NALPHAS_MAX;
 
-                    /* Identify input number */
-                    if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW)
-                        inp = 0;
-                    else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND)
-                        inp = 1;
-                    else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE)
-                        inp = 1;
-                    else
-                        return QUASOARE_GRAD_TYPE_VAR_TOOLARGE;
+                    /* Extract variable specs from var id */
+                    ierr = c_grad_vartype_id_to_specs(nalphas, type_id, specs_var);
+                    if(ierr > 0)
+                        return ierr;
 
-                    /* Identify interpolation band number */
-                    jalpha_var = type_id % QUASOARE_NALPHAS_MAX;
-
-                    if(jalpha_var > nalphas - 1)
-                        return QUASOARE_GRAD_JALPHA_VAR_TOOLARGE;
+                    inp = specs_var[1];
+                    jalpha_var = specs_var[2];
 
                     /* Derivative of Qstars are null because they are
                      * indepedent of flux function values */
@@ -714,7 +740,7 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
     if(notequal(t_final, t_end, QUASOARE_ATOL, QUASOARE_RTOL) && fabs(funval)>QUASOARE_EPS)
         return QUASOARE_NO_CONVERGENCE;
 
-    return 0;
+    return ierr;
 }
 
 
@@ -775,7 +801,7 @@ unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
             dvar_fx = dvar - QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE - 1;
             type_var = QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW + dvar_fx / nalphas;
             jalpha_var = dvar_fx % nalphas;
-            variables_type_id[dvar] = type_var * QUASOARE_NALPHAS_MAX + jalpha_var;
+            variables_type_id[dvar] = c_grad_vartype_specs_to_id(type_var, jalpha_var);
         }
 
         dx[dvar] = 0.;

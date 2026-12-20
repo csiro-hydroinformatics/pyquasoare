@@ -52,6 +52,10 @@ cdef extern from 'c_quasoare_grad.h':
                                                    unsigned int nsubsteps,
                                                    double * dfluxes, double * dfluxes_agg);
 
+    unsigned int c_grad_vartype_id_to_specs(int nalphas, unsigned int type_id, unsigned int specs[3]);
+
+    unsigned int c_grad_vartype_specs_to_id(unsigned int type_var, unsigned int jalpha_var);
+
     unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned int nvariables,
                          unsigned int enforce_potential_inflow_pos,
                          double *alphas,
@@ -193,6 +197,19 @@ def check_dim_coefs_linear(coefs_linear, nalphas, nreservoirs, is_model):
 
     if coefs_linear.shape[ibase + 2] != NFLUXES_POTENTIAL:
         raise ValueError(f"coefs_linear.shape[{ibase + 2}] != NFLUXES_POTENTIAL")
+
+
+def grad_vartype_id_to_specs(int nalphas, unsigned int type_id,
+                             np.ndarray[unsigned int, ndim=1, mode='c'] specs not None):
+    if specs.shape[0] != 3:
+        raise ValueError(f"specs.shape[0] != 3")
+
+    return c_grad_vartype_id_to_specs(nalphas, type_id,
+                                      <unsigned int*> np.PyArray_DATA(specs));
+
+
+def grad_vartype_specs_to_id(unsigned int type_var, unsigned int jalpha_var):
+    return c_grad_vartype_specs_to_id(type_var, jalpha_var)
 
 
 def grad_aggregate_fluxes(unsigned int nsubsteps,
