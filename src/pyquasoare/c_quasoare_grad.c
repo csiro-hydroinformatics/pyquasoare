@@ -168,20 +168,36 @@ unsigned int c_grad_vartype_id_to_specs(int nalphas, unsigned int type_id, unsig
     unsigned int ierr = 0;
     unsigned int type_var, inp, jalpha_var;
 
-    type_var = type_id / QUASOARE_NALPHAS_MAX;
+    if(type_id == QUASOARE_GRAD_VARTYPE_CAPACITY ||
+            type_id == QUASOARE_GRAD_VARTYPE_SCALING_INFLOW ||
+            type_id == QUASOARE_GRAD_VARTYPE_SCALING_DEMAND ||
+            type_id == QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE) {
+        type_var = type_id;
+        jalpha_var = 0;
+    }
+    else {
+        /* Identify variable type */
+        type_var = type_id / QUASOARE_NALPHAS_MAX;
+
+        /* Identify interpolation band number */
+        jalpha_var = type_id % QUASOARE_NALPHAS_MAX;
+    }
+
+    fprintf(stdout, "vid=%d tv=%d j=%d\n", type_id, type_var, jalpha_var);
 
     /* Identify input number */
-    if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW)
+    if(type_var == QUASOARE_GRAD_VARTYPE_SCALING_INFLOW ||
+            type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW ||
+            type_var == QUASOARE_GRAD_VARTYPE_CAPACITY)
         inp = 0;
-    else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND)
+    else if (type_var == QUASOARE_GRAD_VARTYPE_SCALING_DEMAND ||
+             type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND)
         inp = 1;
-    else if(type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE)
-        inp = 1;
+    else if (type_var == QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE ||
+             type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE)
+        inp = 2;
     else
         return QUASOARE_GRAD_TYPE_VAR_TOOLARGE;
-
-    /* Identify interpolation band number */
-    jalpha_var = type_id % QUASOARE_NALPHAS_MAX;
 
     if(jalpha_var > nalphas - 1)
         return QUASOARE_GRAD_JALPHA_VAR_TOOLARGE;
@@ -561,8 +577,17 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                       + sj_vect[1] * drescaled_Qstars_ext[1]) / gamma;
 
             } else {
+                /* Extract variable specs from var id */
+                ierr = c_grad_vartype_id_to_specs(nalphas, type_id, specs_var);
+                if(ierr > 0)
+                    return ierr;
+
+                type_var = specs_var[0];
+                inp = specs_var[1];
+                jalpha_var = specs_var[2];
+
                 /* -- variable belongs to the same reservoir -- */
-                if (type_id == QUASOARE_GRAD_VARTYPE_CAPACITY) {
+                if (type_var == QUASOARE_GRAD_VARTYPE_CAPACITY) {
                     /* >> Gradient against capacity of the current reservoir << */
                     dM = -(rescaled_Qstars_ext[0] * mj_vect[0]
                         + rescaled_Qstars_ext[1] * mj_vect[1]) / gamma / gamma;
@@ -576,13 +601,10 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                     /* .. dQ3* / dΓ = -η3 / Δ (don't forget rescaling!) */
                     dQstars_ext[idx_dq0 + 2] = rescaled_Qstars_ext[2] / gamma;
                 }
-                else if (type_id == QUASOARE_GRAD_VARTYPE_SCALING_INFLOW ||
-                        type_id == QUASOARE_GRAD_VARTYPE_SCALING_DEMAND ||
-                        type_id == QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE) {
+                else if (type_var == QUASOARE_GRAD_VARTYPE_SCALING_INFLOW ||
+                        type_var == QUASOARE_GRAD_VARTYPE_SCALING_DEMAND ||
+                        type_var == QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE) {
                     /* >> Gradient against potentiel flux scaling << */
-
-                    /* Scaling flux number is assumed to be type of variable - 1 */
-                    inp = type_id - 1;
 
                     mij = mj_vect[inp];
                     sij = sj_vect[inp];
@@ -597,16 +619,10 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
                     dQstars_ext[idx_dq0 + 2] = 0.;
                     dQstars_ext[idx_dq0 + inp] = qi;
                 }
-                else if (type_id >= QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW) {
+                else if (type_var == QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW ||
+                         type_var ==  QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND ||
+                         type_var ==  QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE) {
                     /* >> Gradient against flux function value << */
-
-                    /* Extract variable specs from var id */
-                    ierr = c_grad_vartype_id_to_specs(nalphas, type_id, specs_var);
-                    if(ierr > 0)
-                        return ierr;
-
-                    inp = specs_var[1];
-                    jalpha_var = specs_var[2];
 
                     /* Derivative of Qstars are null because they are
                      * indepedent of flux function values */
@@ -747,6 +763,7 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
 unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
                      unsigned int errors,
                      unsigned int enforce_potential_inflow_pos,
+                     unsigned int full_gradient,
                      double * alphas,
                      double timestep,
                      double gamma,
@@ -782,7 +799,9 @@ unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
     unsigned int variables_reservoir_id[QUASOARE_GRAD_RESERVOIR_NVARS_MAX];
     unsigned int variables_type_id[QUASOARE_GRAD_RESERVOIR_NVARS_MAX];
     unsigned int type_var = 0, jalpha_var = 0, dvar_fx;
-    unsigned int nvariables = 4 + nalphas * 3;
+    unsigned int nvariables = 4;
+    if(full_gradient)
+        nvariables += nalphas * 3;
 
     double dQstars_ext[QUASOARE_GRAD_RESERVOIR_NVARS_MAX * QUASOARE_GRAD_NFLUXES_INPUTS];
 

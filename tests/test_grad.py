@@ -168,6 +168,34 @@ def test_isabove():
     for a, b in zip(isa, expected):
         assert np.allclose(a, b)
 
+
+@pytest.mark.parametrize("nalphas", [10, 500])
+@pytest.mark.parametrize("vid", [0, 1, 2, 3, 100, 20000, 25001, 30005, 30100])
+def test_grad_vartype_id_to_specs(nalphas, vid):
+    if (nalphas == 10 and vid == 30100) or (vid == 100):
+        with pytest.raises(ValueError, match="Flux function point"):
+            vt, fxid, jv = gradients.grad_vartype_id_to_specs(nalphas, vid)
+        return
+    else:
+        vt, fxid, jv = gradients.grad_vartype_id_to_specs(nalphas, vid)
+
+    if vid == 0:
+        assert vt == vid
+        assert fxid == 0
+        assert jv == 0
+    elif vid in [1, 2, 3]:
+        assert vt == vid
+        assert fxid == vid - 1
+        assert jv == 0
+    else:
+        nalphas_max = 5000
+        assert vt == vid // nalphas_max
+        #assert fxid == vid - 1
+        #assert jv == 0
+
+
+
+
 def test_compare_denom(allclose):
     x = np.random.uniform(-1, 1, size=(100, 3, 4, 5))
     s = np.exp(np.random.uniform(-10, 1, size=x.shape[1:]))
@@ -614,11 +642,13 @@ def test_grad_reservoir_specific(debug_mode, allclose):
     fxs = np.ones(gradients.NFLUXES_INPUTS)
     n2, x2, dx2, fx2, dfx2 = gradients.grad_reservoir(alphas, gamma,
                                                       Qstars, coefs_lin,
-                                                      timestep, x0,
+                                                      timestep,
+                                                      x0=x0,
                                                       flux_scalings=fxs,
                                                       errors="raise")
     assert allclose(x1, x2)
     assert allclose(fx1, fx2)
+    assert dfx2.shape[1] == 4
 
 
 @pytest.mark.parametrize("siteid", SITEIDS)
@@ -773,6 +803,107 @@ def test_grad_reservoir_tangent(siteid, reservoir, gamma, timestep,
                                                     timestep,
                                                     x0=x0,
                                                     flux_scalings=fxs_p)
+        dx_n = (xp - xm) / 2 / eps
+        dfx_n = (fxp - fxm) / 2 / eps
+
+        x_em, x_st = gradients.compare(dx_n[:, None], dx_v[:, None])
+        fx_em, fx_st = gradients.compare(dfx_n, dfx_v)
+
+        xtol = 1e-3
+        ftol = 8e-3
+
+        if debug_mode and ((x_em > xtol).any() or (fx_em > ftol).any()):
+            plt.close("all")
+            ncols, nrows = 6, 2
+            aw, ah = 3, 3
+            fig, axs = plt.subplots(nrows=nrows, ncols=ncols,
+                                    figsize=(ncols * aw, nrows * ah),
+                                    layout="constrained",
+                                    sharex=True)
+            den = gradients.compare_denom(np.abs(dfx_n))
+            for ifx in range(6):
+                ax = axs[0, ifx]
+                ax.plot(fx[:, ifx], "k-")
+
+                ax = axs[1, ifx]
+                v = dfx_v[:, ifx]
+                n = dfx_n[:, ifx]
+                ax.plot(v, label="Quas")
+                ax.plot(n, label="NumDiff")
+
+                tax = ax.twinx()
+                err = np.abs(v - n) / den[:, ifx]
+                tax.plot(err, color="0.5", lw=0.8, alpha=0.5)
+
+                title = f"Flux {ifx + 1}"
+                ax.set_title(title)
+                if ifx == 0:
+                    ax.legend()
+
+            ftitle = f"Diff against dvar={vid} eps={eps:0.1e}"
+            fig.suptitle(ftitle, fontweight="bold")
+            plt.show()
+
+        #print(f"x={x_em.max():8.3e} fx={fx_em.max():8.3e}")
+        assert x_em[50] < xtol
+        assert fx_em[50] < ftol
+
+
+@pytest.mark.parametrize("siteid", SITEIDS)
+@pytest.mark.parametrize("reservoir", FLUX_FUNCTIONS)
+@pytest.mark.parametrize("flux_scalings", FLUX_SCALINGS)
+def test_grad_reservoir_tangent_fluxfun(siteid, reservoir,
+                                        flux_scalings,
+                                        allclose, debug_mode):
+    pytest.skip("TODO")
+    timestep = 1
+    gamma = 100.
+    demand = -0.5
+    skip_this(reservoir, gamma, demand)
+    start = -5 * 365
+    end = None
+    Qstars, scalings = get_data(siteid, reservoir, timestep, gamma, demand,
+                                start, end)
+    alphas, coefs, coefs_lin = get_alphas_and_coefs(reservoir, scalings)
+
+    # Flux scalings
+    fxs = np.array(flux_scalings)
+
+    # Gradient
+    x0 = 0.5
+    n, x, dx, fx, dfx = gradients.grad_reservoir(alphas, gamma,
+                                                 Qstars, coefs_lin,
+                                                 timestep,
+                                                 full_gradient=True,
+                                                 flux_scalings=fxs,
+                                                 x0=x0,
+                                                 errors="raise")
+    # Sanity checks
+    nvars = dfx.shape[1]
+    nalphas = alphas.shape[0]
+    assert nvars == 4 + nalphas * 3
+    assert allclose(dfx[:, :, 2] + dfx[:, :, 3], dfx[:, :, 5])
+
+    # Numerical difference for each variable
+    specs = np.zeros(3, dtype=np.int32)
+    for vid in range(5, nvars):
+        dx_v = dx[:, vid]
+        dfx_v = dfx[:, vid]
+
+        # Get variable specs
+        _, flux_id, jalpha_var = gradients.grad_vartype_id_to_specs(nalphas, vid)
+
+        _, xm, _, fxm, _ = gradients.grad_reservoir(alphas, gamma,
+                                                    Qstars, coefs_lin_m,
+                                                    timestep,
+                                                    x0=x0,
+                                                    flux_scalings=fxs)
+
+        _, xp, _, fxp, _ = gradients.grad_reservoir(alphas, gamma,
+                                                    Qstars, coefs_lin_p,
+                                                    timestep,
+                                                    x0=x0,
+                                                    flux_scalings=fxs)
         dx_n = (xp - xm) / 2 / eps
         dfx_n = (fxp - fxm) / 2 / eps
 

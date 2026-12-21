@@ -80,6 +80,7 @@ cdef extern from 'c_quasoare_grad.h':
     unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
                          unsigned int errors,
                          unsigned int enforce_potential_inflow_pos,
+                         unsigned int full_gradient,
                          double *alphas,
                          double timestep,
                          double gamma,
@@ -414,6 +415,7 @@ def grad_integrate(int nreservoirs, unsigned int current_reservoir_id,
 
 def grad_reservoir(int errors,
                    unsigned int enforce_potential_inflow_pos,
+                   unsigned int full_gradient,
                    np.ndarray[double, ndim=1, mode='c'] alphas not None,
                    double timestep,
                    double gamma,
@@ -430,7 +432,9 @@ def grad_reservoir(int errors,
     # Check dimensions
     cdef unsigned int nalphas = alphas.shape[0]
     cdef unsigned int nval = Qstars.shape[0]
-    cdef unsigned int nvariables = 4 + 3 * nalphas
+    cdef unsigned int nvariables = 4
+    if full_gradient:
+        nvariables += 3 * nalphas
     cdef unsigned int nreservoirs = 1
 
     check_dim_coefs_linear(coefs_linear, nalphas, nreservoirs, False)
@@ -471,6 +475,7 @@ def grad_reservoir(int errors,
     # Run C code
     return c_grad_reservoir(nalphas, nval, errors,
                             enforce_potential_inflow_pos,
+                            full_gradient,
                             <double*> np.PyArray_DATA(alphas),
                             timestep,
                             gamma,

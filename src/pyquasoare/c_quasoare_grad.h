@@ -90,6 +90,7 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
 unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
                               unsigned int errors,
                               unsigned int enforce_potential_inflow_pos,
+                              unsigned int full_gradient,
                               double * alphas,
                               double timestep,
                               double gamma,

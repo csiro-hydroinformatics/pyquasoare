@@ -149,6 +149,26 @@ def lin_coefficient_matrix(funs, alphas, out=None):
 
     return out
 
+
+def grad_vartype_id_to_specs(nalphas, type_id):
+    nalphas = np.int32(nalphas)
+    type_id = np.uint32(type_id)
+    specs = np.zeros(3, dtype=np.uint32)
+
+    ierr = c_pyquasoare_grad.grad_vartype_id_to_specs(nalphas,
+                                                      type_id,
+                                                      specs)
+
+    name = "c_pyquasoare_grad.grad_vartype_id_to_spec"
+    error_management("raise", ierr, name)
+
+    type_var = specs[0]
+    flux_id = specs[1]
+    jalpha_var = specs[2]
+
+    return type_var, flux_id, jalpha_var
+
+
 # -- comparison functions --
 def isabove(abs_y, prob):
     thresh = np.percentile(abs_y, prob, axis=0)[None, :]
@@ -201,6 +221,7 @@ def grad_reservoir(alphas, gamma,
                    coefs_linear,
                    timestep=1.,
                    x0=0.5,
+                   full_gradient=False,
                    flux_scalings=None,
                    x=None,
                    dx=None,
@@ -304,8 +325,11 @@ def grad_reservoir(alphas, gamma,
     """
     errors_check(errors)
     nval = Qstars.shape[0]
-    nvariables = 4 + len(alphas) * 3;
     enforce_potential_inflow_pos = int(enforce_potential_inflow_pos)
+    full_gradient = int(full_gradient)
+    nvariables = 4
+    if full_gradient:
+        nvariables += len(alphas) * 3
 
     if flux_scalings is None:
         flux_scalings = np.ones(NFLUXES_INPUTS)
@@ -329,6 +353,7 @@ def grad_reservoir(alphas, gamma,
     ierrors = get_errorsid(errors)
     ierr = c_pyquasoare_grad.grad_reservoir(ierrors,
                                             enforce_potential_inflow_pos,
+                                            full_gradient,
                                             alphas,
                                             timestep,
                                             gamma,
