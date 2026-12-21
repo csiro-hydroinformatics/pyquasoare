@@ -18,7 +18,6 @@ NFLUXES_OUTPUTS = c_pyquasoare_grad.NFLUXES_OUTPUTS
 NPIECEWISE_PARAMS = c_pyquasoare_grad.NPIECEWISE_PARAMS
 INPUT_MAPPING_LASTDIM = c_pyquasoare_grad.INPUT_MAPPING_LASTDIM
 INPUT_MAPPING_MISSINGRESERVOIRID = c_pyquasoare_grad.INPUT_MAPPING_MISSINGRESERVOIRID
-VARTYPE_NUMBER = c_pyquasoare_grad.VARTYPE_NUMBER
 
 IFLUX_INFLOW = c_pyquasoare_grad.IFLUX_INFLOW
 IFLUX_DEMAND = c_pyquasoare_grad.IFLUX_DEMAND
@@ -26,6 +25,14 @@ IFLUX_DRAINAGE = c_pyquasoare_grad.IFLUX_DRAINAGE
 IFLUX_BYPASS = c_pyquasoare_grad.IFLUX_BYPASS
 IFLUX_SHORTFALL = c_pyquasoare_grad.IFLUX_SHORTFALL
 IFLUX_OUTFLOW = c_pyquasoare_grad.IFLUX_OUTFLOW
+
+VARTYPE_CAPACITY = c_pyquasoare_grad.VARTYPE_CAPACITY
+VARTYPE_SCALING_INFLOW = c_pyquasoare_grad.VARTYPE_SCALING_INFLOW
+VARTYPE_SCALING_DEMAND = c_pyquasoare_grad.VARTYPE_SCALING_DEMAND
+VARTYPE_SCALING_DRAINAGE = c_pyquasoare_grad.VARTYPE_SCALING_DRAINAGE
+VARTYPE_FLUXFUN_INFLOW = c_pyquasoare_grad.VARTYPE_FLUXFUN_INFLOW
+VARTYPE_FLUXFUN_DEMAND = c_pyquasoare_grad.VARTYPE_FLUXFUN_DEMAND
+VARTYPE_FLUXFUN_DRAINAGE = c_pyquasoare_grad.VARTYPE_FLUXFUN_DRAINAGE
 
 COMPARE_REPORT_PROBS = [0, 50, 90]
 
@@ -122,12 +129,44 @@ def get_alphas(nalphas, amin=0, amax=1.,
     return np.repeat(np.array(alphas)[None, :], nreservoirs, axis=0)
 
 
-def lin_coefficient_matrix(funs, alphas):
+def lin_coefficient_matrix(funs, alphas, out=None):
     if len(funs) != NFLUXES_INPUTS:
         raise ValueError(f"Expected {NFLUXES_INPUTS} flux functions, got {len(funs)}.")
-    coefs = approx.quad_coefficient_matrix(funs, alphas,
-                                           approx_opt=0)
-    return np.ascontiguousarray(coefs[:, :, 1:])
+
+    nalphas = len(alphas)
+    shape = (NFLUXES_INPUTS, nalphas - 1, 2)
+    if out is None:
+        out = np.empty(shape)
+    else:
+        if out.shape != shape:
+            errmsg = f"Expected out of shape {shape}, got {out.shape}."
+            raise ValueError(errmsg)
+
+    for ifun, fun in enumerate(funs):
+        fa = fun(alphas)
+        out[ifun, :, 0] = fa[:-1]
+        out[ifun, :, 1] = fa[1:]
+
+    return out
+
+
+def grad_vartype_id_to_specs(nalphas, type_id):
+    nalphas = np.int32(nalphas)
+    type_id = np.uint32(type_id)
+    specs = np.zeros(3, dtype=np.uint32)
+
+    ierr = c_pyquasoare_grad.grad_vartype_id_to_specs(nalphas,
+                                                      type_id,
+                                                      specs)
+
+    name = "c_pyquasoare_grad.grad_vartype_id_to_spec"
+    error_management("raise", ierr, name)
+
+    type_var = specs[0]
+    flux_id = specs[1]
+    jalpha_var = specs[2]
+
+    return type_var, flux_id, jalpha_var
 
 
 # -- comparison functions --
@@ -182,6 +221,7 @@ def grad_reservoir(alphas, gamma,
                    coefs_linear,
                    timestep=1.,
                    x0=0.5,
+                   full_gradient=False,
                    flux_scalings=None,
                    x=None,
                    dx=None,
@@ -236,7 +276,6 @@ def grad_reservoir(alphas, gamma,
         Integration time step.
     dx0 : np.array
         Initial derivative condition against independent variables.
-        This is a vector of length VARTYPE_NUMBER.
         Here we assume that we seek the derivative of the output fluxes
         against all possible types of  independent variables.
         By default, this vector is initialised to an vector of 0.
@@ -286,8 +325,11 @@ def grad_reservoir(alphas, gamma,
     """
     errors_check(errors)
     nval = Qstars.shape[0]
-    nvariables = VARTYPE_NUMBER
     enforce_potential_inflow_pos = int(enforce_potential_inflow_pos)
+    full_gradient = int(full_gradient)
+    nvariables = 4
+    if full_gradient:
+        nvariables += len(alphas) * 3
 
     if flux_scalings is None:
         flux_scalings = np.ones(NFLUXES_INPUTS)
@@ -311,6 +353,7 @@ def grad_reservoir(alphas, gamma,
     ierrors = get_errorsid(errors)
     ierr = c_pyquasoare_grad.grad_reservoir(ierrors,
                                             enforce_potential_inflow_pos,
+                                            full_gradient,
                                             alphas,
                                             timestep,
                                             gamma,

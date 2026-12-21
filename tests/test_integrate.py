@@ -405,7 +405,7 @@ def test_increment_fluxes(allclose, vectors, generate_samples,
         s1 = integrate.quad_forward(aoj, boj, coj, Delta, qD, sbar, t0, s0, t1)
 
         # Check error if vectors too long
-        n = approx.QUASOARE_NFLUXES_MAX+1
+        n = approx.NFLUXES_MAX+1
         al = np.concatenate([avect, np.zeros(n)])
         bl = np.concatenate([bvect, np.zeros(n)])
         cl = np.concatenate([cvect, np.zeros(n)])

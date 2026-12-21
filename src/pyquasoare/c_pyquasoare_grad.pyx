@@ -13,14 +13,20 @@ cdef extern from 'c_quasoare_grad.h':
     cdef unsigned int QUASOARE_GRAD_INPUT_MAPPING_LASTDIM
     cdef unsigned int QUASOARE_GRAD_INPUT_MAPPING_MISSINGRESERVOIRID
 
-    cdef unsigned int QUASOARE_GRAD_VARTYPE_NUMBER
-
     cdef unsigned int QUASOARE_GRAD_IFLUX_INFLOW
     cdef unsigned int QUASOARE_GRAD_IFLUX_DEMAND
     cdef unsigned int QUASOARE_GRAD_IFLUX_DRAINAGE
     cdef unsigned int QUASOARE_GRAD_IFLUX_BYPASS
     cdef unsigned int QUASOARE_GRAD_IFLUX_SHORTFALL
     cdef unsigned int QUASOARE_GRAD_IFLUX_OUTFLOW
+
+    cdef unsigned int QUASOARE_GRAD_VARTYPE_CAPACITY
+    cdef unsigned int QUASOARE_GRAD_VARTYPE_SCALING_INFLOW
+    cdef unsigned int QUASOARE_GRAD_VARTYPE_SCALING_DEMAND
+    cdef unsigned int QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE
+    cdef unsigned int QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW
+    cdef unsigned int QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND
+    cdef unsigned int QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE
 
     unsigned int c_grad_aggregate_fluxes(unsigned int ntimesteps,
                                          unsigned int nreservoirs,
@@ -46,6 +52,10 @@ cdef extern from 'c_quasoare_grad.h':
                                                    unsigned int nsubsteps,
                                                    double * dfluxes, double * dfluxes_agg);
 
+    unsigned int c_grad_vartype_id_to_specs(int nalphas, unsigned int type_id, unsigned int specs[3]);
+
+    unsigned int c_grad_vartype_specs_to_id(unsigned int type_var, unsigned int jalpha_var);
+
     unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned int nvariables,
                          unsigned int enforce_potential_inflow_pos,
                          double *alphas,
@@ -70,6 +80,7 @@ cdef extern from 'c_quasoare_grad.h':
     unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
                          unsigned int errors,
                          unsigned int enforce_potential_inflow_pos,
+                         unsigned int full_gradient,
                          double *alphas,
                          double timestep,
                          double gamma,
@@ -135,7 +146,6 @@ NFLUXES_OUTPUTS = QUASOARE_GRAD_NFLUXES_OUTPUTS
 NPIECEWISE_PARAMS = QUASOARE_GRAD_NPIECEWISE_PARAMS
 INPUT_MAPPING_LASTDIM = QUASOARE_GRAD_INPUT_MAPPING_LASTDIM
 INPUT_MAPPING_MISSINGRESERVOIRID = QUASOARE_GRAD_INPUT_MAPPING_MISSINGRESERVOIRID
-VARTYPE_NUMBER = QUASOARE_GRAD_VARTYPE_NUMBER
 
 IFLUX_INFLOW = QUASOARE_GRAD_IFLUX_INFLOW
 IFLUX_DEMAND = QUASOARE_GRAD_IFLUX_DEMAND
@@ -143,6 +153,14 @@ IFLUX_DRAINAGE = QUASOARE_GRAD_IFLUX_DRAINAGE
 IFLUX_BYPASS = QUASOARE_GRAD_IFLUX_BYPASS
 IFLUX_SHORTFALL = QUASOARE_GRAD_IFLUX_SHORTFALL
 IFLUX_OUTFLOW = QUASOARE_GRAD_IFLUX_OUTFLOW
+
+VARTYPE_CAPACITY = QUASOARE_GRAD_VARTYPE_CAPACITY
+VARTYPE_SCALING_INFLOW = QUASOARE_GRAD_VARTYPE_SCALING_INFLOW
+VARTYPE_SCALING_DEMAND = QUASOARE_GRAD_VARTYPE_SCALING_DEMAND
+VARTYPE_SCALING_DRAINAGE = QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE
+VARTYPE_FLUXFUN_INFLOW = QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW
+VARTYPE_FLUXFUN_DEMAND = QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND
+VARTYPE_FLUXFUN_DRAINAGE = QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE
 
 
 def __cinit__(self):
@@ -180,6 +198,19 @@ def check_dim_coefs_linear(coefs_linear, nalphas, nreservoirs, is_model):
 
     if coefs_linear.shape[ibase + 2] != NFLUXES_POTENTIAL:
         raise ValueError(f"coefs_linear.shape[{ibase + 2}] != NFLUXES_POTENTIAL")
+
+
+def grad_vartype_id_to_specs(int nalphas, unsigned int type_id,
+                             np.ndarray[unsigned int, ndim=1, mode='c'] specs not None):
+    if specs.shape[0] != 3:
+        raise ValueError(f"specs.shape[0] != 3")
+
+    return c_grad_vartype_id_to_specs(nalphas, type_id,
+                                      <unsigned int*> np.PyArray_DATA(specs));
+
+
+def grad_vartype_specs_to_id(unsigned int type_var, unsigned int jalpha_var):
+    return c_grad_vartype_specs_to_id(type_var, jalpha_var)
 
 
 def grad_aggregate_fluxes(unsigned int nsubsteps,
@@ -384,6 +415,7 @@ def grad_integrate(int nreservoirs, unsigned int current_reservoir_id,
 
 def grad_reservoir(int errors,
                    unsigned int enforce_potential_inflow_pos,
+                   unsigned int full_gradient,
                    np.ndarray[double, ndim=1, mode='c'] alphas not None,
                    double timestep,
                    double gamma,
@@ -400,7 +432,9 @@ def grad_reservoir(int errors,
     # Check dimensions
     cdef unsigned int nalphas = alphas.shape[0]
     cdef unsigned int nval = Qstars.shape[0]
-    cdef unsigned int nvariables = VARTYPE_NUMBER
+    cdef unsigned int nvariables = 4
+    if full_gradient:
+        nvariables += 3 * nalphas
     cdef unsigned int nreservoirs = 1
 
     check_dim_coefs_linear(coefs_linear, nalphas, nreservoirs, False)
@@ -441,6 +475,7 @@ def grad_reservoir(int errors,
     # Run C code
     return c_grad_reservoir(nalphas, nval, errors,
                             enforce_potential_inflow_pos,
+                            full_gradient,
                             <double*> np.PyArray_DATA(alphas),
                             timestep,
                             gamma,

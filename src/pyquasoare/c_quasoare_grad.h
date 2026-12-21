@@ -25,11 +25,15 @@
 #define QUASOARE_GRAD_IFLUX_SHORTFALL 4
 #define QUASOARE_GRAD_IFLUX_OUTFLOW 5
 
-#define QUASOARE_GRAD_VARTYPE_NUMBER 4
 #define QUASOARE_GRAD_VARTYPE_CAPACITY 0
 #define QUASOARE_GRAD_VARTYPE_SCALING_INFLOW 1
 #define QUASOARE_GRAD_VARTYPE_SCALING_DEMAND 2
 #define QUASOARE_GRAD_VARTYPE_SCALING_DRAINAGE 3
+#define QUASOARE_GRAD_VARTYPE_FLUXFUN_INFLOW 4
+#define QUASOARE_GRAD_VARTYPE_FLUXFUN_DEMAND 5
+#define QUASOARE_GRAD_VARTYPE_FLUXFUN_DRAINAGE 6
+
+#define QUASOARE_GRAD_RESERVOIR_NVARS_MAX (4+QUASOARE_NALPHAS_MAX_RESERVOIR*3)
 
 double c_grad_forward(double M, double S, double t0, double x0, double t);
 
@@ -59,6 +63,9 @@ unsigned int c_grad_aggregate_dfluxes_parallel(unsigned int nmodels,
                                                unsigned int nsubsteps,
                                                double * dfluxes, double * dfluxes_agg);
 
+unsigned int c_grad_vartype_id_to_specs(int nalphas, unsigned int type_id, unsigned int specs[3]);
+unsigned int c_grad_vartype_specs_to_id(unsigned int type_var, unsigned int jalpha_var);
+
 unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned int nvariables,
                               unsigned int enforce_potential_inflow_pos,
                               double *alphas,
@@ -83,6 +90,7 @@ unsigned int c_grad_integrate(int nalphas, unsigned int nreservoirs, unsigned in
 unsigned int c_grad_reservoir(int nalphas, unsigned int nval,
                               unsigned int errors,
                               unsigned int enforce_potential_inflow_pos,
+                              unsigned int full_gradient,
                               double * alphas,
                               double timestep,
                               double gamma,

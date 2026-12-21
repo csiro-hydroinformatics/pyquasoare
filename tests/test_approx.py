@@ -275,7 +275,7 @@ def generate_samples(ntry, selcase, request):
 # ----- TESTS --------------------------------------------
 
 def test_accuracy():
-    eps = abs(approx.QUASOARE_ACCURACY)
+    eps = abs(approx.ACCURACY)
     assert eps>0
 
 def test_function_runtime():
@@ -495,7 +495,7 @@ def test_quad_coefficient_matrix(allclose, reservoir_function):
     isin = (s >= alpha0) & (s <= alpha1)
 
     # Check max nfluxes
-    nf = approx.QUASOARE_NFLUXES_MAX
+    nf = approx.NFLUXES_MAX
     fs = [lambda x: x**a for a in np.linspace(1, 2, nf+1)]
     with pytest.raises(ValueError, match="nfluxes"):
         coefs = approx.quad_coefficient_matrix(fs, alphas)

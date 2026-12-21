@@ -160,11 +160,12 @@ def set_parameters(mod, nsubsteps, X0, X1, X2, X3, X4, eta_P=1., eta_E=1.):
 
     # See Santos (2018), Eq. 6
     for iuh in range(nuh):
-        mod.coefs_linear[2 + iuh, 2, :, 0] = 1.25 * nuh / X4
+        mod.coefs_linear[2 + iuh, 2, :] *= 1.25 * nuh / X4
 
     mod.flux_scalings[nres - 1, 1] = X2
     mod.flux_scalings[0, 0] = eta_P
     mod.flux_scalings[0, 1] = eta_E
+
 
 def process(config, script_paths, logger, data):
     logger.info("Run model")
@@ -206,8 +207,7 @@ def process(config, script_paths, logger, data):
     grads.loc[:, r"$X_2$"] *= X2
     grads.loc[:, r"$X_3$"] *= X3
 
-    grads = grads.filter(regex="X_\d", axis=1)
-
+    grads = grads.filter(regex="X_\\d", axis=1)
 
     # Plot
     if args.zoom == 1:
@@ -304,7 +304,7 @@ def process(config, script_paths, logger, data):
         ylim = -300, 300
         ax.set(ylim=ylim,
                yticks=[-10, 0, 10],
-               ylabel=f"Parameter scaling $\Delta_{{{vtxt}}}$ [-]")
+               ylabel=f"Parameter scaling $\\Delta_{{{vtxt}}}$ [-]")
         ax.yaxis.set_minor_locator(mticker.NullLocator())
         ax.sharex(axs["flux"])
 

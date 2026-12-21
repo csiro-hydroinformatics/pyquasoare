@@ -101,6 +101,9 @@ int c_get_error_message(int err_code, char message[100]){
     if(err_code == QUASOARE_NFLUXES_TOO_LARGE)
         strncpy(message, "Number of fluxes too large", len);
 
+    else if(err_code == QUASOARE_NALPHAS_TOO_LARGE)
+        strncpy(message, "Number of interpolation nodes too large", len);
+
     else if(err_code == QUASOARE_APPROX_SAMEALPHA)
         strncpy(message, "Collapsed approximation band", len);
 
@@ -172,6 +175,12 @@ int c_get_error_message(int err_code, char message[100]){
 
     else if(err_code == QUASOARE_GRAD_NRESERVOIRS_TOOLARGE)
         strncpy(message, "Number of reservoirs is too large", len);
+
+    else if(err_code == QUASOARE_GRAD_JALPHA_VAR_TOOLARGE)
+        strncpy(message, "Flux function point index in gradient variable is too large", len);
+
+    else if(err_code == QUASOARE_GRAD_TYPE_VAR_TOOLARGE)
+        strncpy(message, "Flux function type index in gradient variable is too large", len);
 
     else if(err_code == QUASOARE_UTILS_QD_NEGATIVE)
         strncpy(message, "qD value is negative", len);

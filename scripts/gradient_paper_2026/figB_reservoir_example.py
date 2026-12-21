@@ -169,10 +169,11 @@ def integrate_details(alphas, gamma, Qstars, coefs, x0,
         # Quasoare loop
         while not isnull(timestep - t_end):
             # Coefficients
-            musj = coefs[:, j, 1]
+            f0, f1 = coefs[:, j, [0, 1]].T
+            a0, a1 = alphas[[j, j + 1]]
+            sigsj = (f1 - f0) / (a1 - a0)
+            musj = f0 - a0 * sigsj
             Mj = (qst * musj / gamma).sum()
-
-            sigsj = coefs[:, j, 0]
             Sj = (qst * sigsj / gamma).sum()
 
             a0 = alphas[j]
@@ -385,12 +386,8 @@ def process(config, script_paths, logger, data):
 
     # .. check formula
     for ia in range(len(alphas) - 1):
-        aj, ajp = alphas[[ia, ia + 1]]
-        sigj = (ajp**2 - aj**2) / (ajp - aj)
-        assert np.isclose(coefs[2, ia, 0], sigj)
-
-        muj = aj**2 - sigj * aj
-        assert np.isclose(coefs[2, ia, 1], muj)
+        aj = alphas[ia]
+        assert np.isclose(coefs[2, ia, 0], aj**2)
 
     # Set inputs
     Qstars = np.zeros((nsubsteps * nval, 2))
@@ -468,12 +465,14 @@ def process(config, script_paths, logger, data):
     dxa = -alphas**2
     ax.plot(alphas, dxa, "s",
             color="0.6", label="Interpolation nodes")
-    #dxi = np.interp(x, alphas, dxa)
     dxi = np.zeros_like(x) * np.nan
     for i in range(len(x) - 1):
         xx = x[i]
         ia = (xx - alphas >= 0).sum() - 1
-        dxi[i] = - coefs[2, ia, 1] - coefs[2, ia, 0] * xx
+        a0, a1 = alphas[[ia, ia + 1]]
+        f0, f1 = coefs[2, ia, [0, 1]]
+        sig = (f1 - f0) / (a1 - a0)
+        dxi[i] = -f0 - sig * (xx - a0)
 
     col = "0.5"
     ax.plot(x, dxi, "-", color=col,

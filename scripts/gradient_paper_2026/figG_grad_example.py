@@ -162,7 +162,7 @@ def process(config, script_paths, logger, data):
 
     ax = axs["flux"]
     qobs[start:end].plot(ax=ax, label="Observed", color="k", ls="--")
-    lab = f"GR4J\nX1={X1:0.0f} X2={X2:0.1f} X3={X3:0.0f} X4={X4:0.1f}"
+    lab = f"GR4J X1={X1:0.0f} X2={X2:0.1f} X3={X3:0.0f} X4={X4:0.1f}"
     qsim[start:end].plot(ax=ax, label=lab, lw=2)
 
     eps = qobs.mean() * 1e-2
@@ -242,7 +242,7 @@ if __name__ == "__main__":
     end = "2022"
 
     stationid = args.stationid
-    awidth = 4.5
+    awidth = 4.7
     aheight = 2.5
     fdpi = 300
     imgext = "png"
